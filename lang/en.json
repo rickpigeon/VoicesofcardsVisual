@@ -410,6 +410,9 @@
       "travelTitle": "Travel Roll: day {day}",
       "threatLine": "{threat} threat: {die}",
       "veteran": "Well-Traveled: {from} becomes {to}",
+      "veteranTitle": "Well-Traveled",
+      "veteranOn": "{name} marked Well-Traveled: the Travel Roll die is one size smaller (minimum d6).",
+      "veteranOff": "{name} unmarked Well-Traveled: the Travel Roll uses the threat's die again.",
       "treasureHunter": "Treasure Hunter: discovery on {max} or less",
       "rerolled": "Rerolled (Cartography): the new result stands",
       "practical": "Resourceful: the Wayfarer recovers {n} IP.",
@@ -435,7 +438,13 @@
       "locked": "Group stopped",
       "rollNow": "Roll the Travel Roll for day {day} ({die})",
       "gmWillRoll": "Day {day}: the GM will roll the Travel Roll",
-      "lookfarWait": "Waiting for {name}'s roll in Lookfar"
+      "lookfarWait": "Waiting for {name}'s roll in Lookfar",
+      "veteran": "Well-Traveled",
+      "veteranOffTip": "Does someone in the group have Well-Traveled (Wayfarer)?",
+      "veteranOnTip": "The Travel Roll die is one size smaller (minimum d6). It does not stack if more than one PC has the skill.",
+      "veteranBy": "Marked by {name}.",
+      "veteranMark": "Click to mark it: the Travel Roll die becomes one size smaller (minimum d6).",
+      "veteranUnmark": "Click to unmark it."
     },
     "Reason": {
       "noGM": "A GM must be connected.",
@@ -458,7 +467,8 @@
       "rollPending": "The day's Travel Roll is missing. Roll it before travelling on.",
       "noPending": "There is no pending Travel Roll.",
       "gmRolls": "On this map, the GM rolls the Travel Roll.",
-      "badDie": "That roll does not match the day's die."
+      "badDie": "That roll does not match the day's die.",
+      "gmOnlyVeteran": "On this map, only the GM marks Well-Traveled."
     },
     "Notify": {
       "noGM": "A GM must be connected.",
@@ -653,6 +663,8 @@
       "wayfarer": "Wayfarer skills in the group",
       "wayfarerHint": "Tick what some PC has (core p. 176-177).",
       "veteran": "Well-Traveled (die one size smaller, minimum d6)",
+      "playersVeteran": "Players mark Well-Traveled on the map",
+      "playersVeteranHint": "Shows players the Well-Traveled button in the map's status line. The chat says who marked or unmarked it.",
       "treasureHunter": "Treasure Hunter (discovery on SL + 1 or less)",
       "practical": "Resourceful (reminder: recover SL IP after each roll)",
       "rollBy": "Who rolls the Travel Roll",

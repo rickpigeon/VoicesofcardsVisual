@@ -77,6 +77,16 @@ export async function postDayEnd(board, { day, threat, die }) {
   return CM().create(applyVisibility({ content, speaker: speakerFor(board) }, players ? "public" : "gm"));
 }
 
+/** Someone marked or unmarked Viajante Experiente on the map: everyone sees who, and what it does. */
+export async function postVeteranChange(board, { on, userId }) {
+  const name = game.users.get(userId)?.name ?? "?";
+  const content = `<div class="card-atlas-chat ca-veteran">
+    <header><i class="fa-solid fa-compass"></i> ${esc(loc("Chat.veteranTitle"))}</header>
+    <p>${esc(loc(on ? "Chat.veteranOn" : "Chat.veteranOff", { name }))}</p>
+  </div>`;
+  return CM().create({ content, speaker: speakerFor(board) });
+}
+
 /** First arrival at a card that has a message and/or a linked document. */
 export async function postEnterMessage(board, cell, terrain) {
   const title = cell.label || txt(terrain?.name) || cell.terrain;

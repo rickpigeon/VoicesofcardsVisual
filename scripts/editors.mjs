@@ -77,6 +77,9 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const board = getBoard(this.boardId);
     context.board = board;
     context.config = board?.config ?? {};
+    // Players can mark Viajante Experiente while this window is open: saving keeps their mark
+    // unless the GM changed the box (see #onSubmit).
+    this.veteranShown = !!board?.config.veteran;
     context.threatChoices = threatChoices();
     context.modeChoices = { public: loc("Config.modePublic"), gm: loc("Config.modeGM") };
     context.revealChoices = { 0: "0", 1: "1", 2: "2", 3: "3" };
@@ -201,7 +204,8 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
         rollBy: ROLL_BY.includes(c.rollBy) ? c.rollBy : "auto",
         lookfar: !!c.lookfar,
         lockOnDanger: !!c.lockOnDanger,
-        veteran: !!c.veteran,
+        veteran: !!c.veteran === this.veteranShown ? board.config.veteran : !!c.veteran,
+        playersVeteran: !!c.playersVeteran,
         treasureHunter: int(c.treasureHunter, 0, 2, 0),
         practical: int(c.practical, 0, 4, 0),
         messageMode: c.messageMode === "gm" ? "gm" : "public",

@@ -56,6 +56,7 @@ export class BoardApp extends ApplicationV2 {
       hideAll: BoardApp.#onHideAll,
       travelRoll: BoardApp.#onTravelRoll,
       rollTravel: BoardApp.#onTravelRoll,
+      toggleVeteran: BoardApp.#onToggleVeteran,
       toggleLock: BoardApp.#onToggleLock,
       resetTravel: BoardApp.#onResetTravel,
       terrains: BoardApp.#onTerrains,
@@ -233,11 +234,16 @@ export class BoardApp extends ApplicationV2 {
     const t = board.travel;
     const here = board.party ? cellAt(board, board.party.x, board.party.y) : null;
     const threat = t.dayThreat || (here ? cellThreat(here, terrains) : "low");
+    // With Viajante Experiente the day's die shows the step down too ("d10 → d8").
+    const dayDice = travelDie(board.config, threat);
+    const dayDie = dayDice.die === dayDice.baseDie ? `d${dayDice.die}` : `d${dayDice.baseDie} → d${dayDice.die}`;
     const parts = [
       `<span class="ca-chip"><i class="fa-solid fa-sun"></i> ${esc(loc("Status.day", { day: t.day }))}</span>`,
       `<span class="ca-chip"><i class="fa-solid fa-shoe-prints"></i> ${esc(loc("Status.steps", { n: t.steps, max: board.config.movesPerDay }))}</span>`,
-      `<span class="ca-chip ca-threat-${threat}"><i class="fa-solid fa-dice-d20"></i> ${esc(loc("Status.threat", { threat: threatLabel(threat), die: `d${THREAT_DIE[threat]}` }))}</span>`
+      `<span class="ca-chip ca-threat-${threat}"><i class="fa-solid fa-dice-d20"></i> ${esc(loc("Status.threat", { threat: threatLabel(threat), die: dayDie }))}</span>`
     ];
+    const veteran = this.#veteranChip(board);
+    if ( veteran ) parts.push(veteran);
     // A Travel Roll the GM keeps secret stays out of the players' status line too.
     const showLast = game.user.isGM || board.config.messageMode !== "gm";
     if ( t.last && showLast ) {
@@ -258,6 +264,28 @@ export class BoardApp extends ApplicationV2 {
       else parts.push(`<span class="ca-chip ca-pending"><i class="fa-solid fa-hourglass-half"></i> ${esc(loc("Status.gmWillRoll", { day: t.pending.day }))}</span>`);
     }
     el.innerHTML = parts.join("");
+  }
+
+  /**
+   * Viajante Experiente in the status line (LB p. 177). Whoever may mark it gets a toggle button;
+   * a player who may not only sees it while it is on. Returns "" when there is nothing to show.
+   */
+  #veteranChip(board) {
+    const on = !!board.config.veteran;
+    const canMark = game.user.isGM || board.config.playersVeteran !== false;
+    if ( !canMark && !on ) return "";
+    const by = board.config.veteranBy ? game.users.get(board.config.veteranBy)?.name : "";
+    const tip = [
+      loc(on ? "Status.veteranOnTip" : "Status.veteranOffTip"),
+      on && by ? loc("Status.veteranBy", { name: by }) : "",
+      canMark ? loc(on ? "Status.veteranUnmark" : "Status.veteranMark") : ""
+    ].filter(Boolean).join(" ");
+    const label = esc(loc("Status.veteran"));
+    if ( !canMark ) {
+      return `<span class="ca-chip ca-veteran is-on" data-tooltip="${esc(tip)}"><i class="fa-solid fa-compass"></i> ${label}</span>`;
+    }
+    return `<button type="button" class="ca-chip ca-veteran${on ? " is-on" : ""}" data-action="toggleVeteran" aria-pressed="${on}" data-tooltip="${esc(tip)}">`
+      + `<i class="${on ? "fa-solid fa-square-check" : "fa-regular fa-square"}"></i> ${label}</button>`;
   }
 
   #renderHand(board) {
@@ -681,6 +709,12 @@ export class BoardApp extends ApplicationV2 {
 
   /** @this {BoardApp} */
   static async #onTravelRoll() { if ( this.currentId ) await rollTravelNow(this.currentId); }
+
+  /** @this {BoardApp} Players and GM: mark or unmark Viajante Experiente (the GM client writes it). */
+  static async #onToggleVeteran() {
+    const board = getBoard(this.currentId);
+    if ( board ) await request("veteran", { boardId: board.id, on: !board.config.veteran });
+  }
 
   /** @this {BoardApp} */
   static async #onToggleLock() {

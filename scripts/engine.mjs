@@ -6,7 +6,9 @@
 import { GM_ACTIONS, MODULE_ID, QUERY_NAME, clamp, loc, maxThreat } from "./constants.mjs";
 import { cellAt, cellThreat, isAdjacent, isPassable, revealAround, travelDie, travelOutcome } from "./rules.mjs";
 import { getActiveBoardId, getBoard, getOptions, getTerrainMap, mutateBoard } from "./store.mjs";
-import { drawOutcomeTable, postDangerReminder, postDayEnd, postEnterMessage, postTravelRoll } from "./chat.mjs";
+import {
+  drawOutcomeTable, postDangerReminder, postDayEnd, postEnterMessage, postTravelRoll, postVeteranChange
+} from "./chat.mjs";
 
 const fail = reason => ({ ok: false, reason, write: false });
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -54,6 +56,7 @@ export async function handleQuery(data = {}) {
       case "option": return strip(await runOption(data.boardId, String(data.optionId), user));
       case "travelResult": return strip(await applyTravelResult(data.boardId, data, user));
       case "lookfarStart": return strip(await markLookfar(data.boardId, user));
+      case "veteran": return strip(await setVeteran(data.boardId, data.on === true, user));
       default: return fail("unknownAction");
     }
   } catch(err) {
@@ -212,6 +215,26 @@ export async function markLookfar(boardId, user) {
   });
 }
 
+/**
+ * Mark (or unmark) that someone in the group has Viajante Experiente (LB p. 177). The effect is
+ * the same however many characters have it, so it is one mark for the group. `on` is the wanted
+ * state, not a toggle: two players clicking at once give one change, not two.
+ * A pending day's die follows the mark, so it can still be marked before that day is rolled.
+ */
+export async function setVeteran(boardId, on, user) {
+  const effects = [];
+  const result = await mutateBoard(boardId, board => {
+    if ( !user.isGM && !board.config.playersVeteran ) return fail("gmOnlyVeteran");
+    if ( board.config.veteran === on ) return { ok: true, write: false };
+    board.config.veteran = on;
+    board.config.veteranBy = on ? user.id : "";
+    effects.push({ type: "veteran", on, userId: user.id });
+    return { ok: true };
+  });
+  await runEffects(boardId, effects, getTerrainMap());
+  return result;
+}
+
 /** GM: close the current day now without rolling, so it can be rolled by hand or through Lookfar. */
 export async function endDayNow(boardId) {
   const terrains = getTerrainMap();
@@ -354,6 +377,7 @@ async function runEffects(boardId, effects, terrains) {
     try {
       if ( e.type === "enter" ) await postEnterMessage(board, e.cell, terrains.get(e.cell.terrain));
       else if ( e.type === "dayEnd" ) await postDayEnd(board, e);
+      else if ( e.type === "veteran" ) await postVeteranChange(board, e);
       else if ( e.type === "travel" ) {
         if ( !e.posted ) {
           await wait(650); // let the cards finish turning first

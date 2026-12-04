@@ -150,6 +150,11 @@
         <div class="form-fields"><input type="checkbox" name="config.veteran" {{checked config.veteran}}></div>
       </div>
       <div class="form-group">
+        <label>{{localize "CARDATLAS.Config.playersVeteran"}}</label>
+        <div class="form-fields"><input type="checkbox" name="config.playersVeteran" {{checked config.playersVeteran}}></div>
+        <p class="hint">{{localize "CARDATLAS.Config.playersVeteranHint"}}</p>
+      </div>
+      <div class="form-group">
         <label>{{localize "CARDATLAS.Config.treasureHunter"}}</label>
         <div class="form-fields"><select name="config.treasureHunter">{{selectOptions hunterChoices selected=config.treasureHunter}}</select></div>
       </div>

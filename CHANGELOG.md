@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+
+- **Jogadores marcam Viajante Experiente.** Um botão novo na linha de status do mapa:
+  - **Marcar:** se alguém do grupo tem o poder do Andarilho, qualquer jogador (ou o mestre) clica em *Viajante Experiente*. Outro clique desmarca.
+  - **Efeito:** o dado do Teste de Viagem fica um passo menor, mínimo d6 (LB p. 177). O poder não acumula, então uma marca vale para o grupo todo.
+  - **Dia já terminado:** dá para marcar antes de rolar, e o botão Rolar já mostra o dado menor.
+  - **Linha de status:** a ameaça mostra os dois dados, por exemplo *Médio (d10 → d8)*. A dica do botão diz quem marcou.
+  - **Chat:** avisa quem marcou ou desmarcou.
+  - **Controle do mestre:** a opção nova *Jogadores marcam Viajante Experiente no mapa* fica em *Configurar mapa → Poderes de Andarilho no grupo* e vem ligada. Desligada, os jogadores não podem mais mudar a marca e só veem o aviso enquanto o poder está marcado.
+- Salvar *Configurar mapa* não desfaz uma marca que um jogador fez enquanto a janela estava aberta.
+
 ## 1.3.0
 
 - **105 terrenos novos, com arte própria** (124 no total), em grupos: cidades e áreas habitadas, áreas naturais, masmorras e exploração, mágicas e sobrenaturais, tecnológicas e industriais, sociais e de serviço, e progressão (as dungeons da jornada do herói).

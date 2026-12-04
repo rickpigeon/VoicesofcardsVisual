@@ -22,6 +22,8 @@ export function defaultConfig() {
     lookfar: false,        // roll through the Lookfar module's Travel Check dialog when it is active
     lockOnDanger: true,    // "unless stopped by a danger..." (LB p. 106)
     veteran: false,        // Viajante Experiente: travel die one step smaller, min d6 (LB p. 177)
+    veteranBy: "",         // id of the user who marked Viajante Experiente from the map ("" = the GM's config)
+    playersVeteran: true,  // players may mark Viajante Experiente from the map's status line
     treasureHunter: 0,     // Caçador de Tesouros NP (0-2): discovery on NP+1 or less (LB p. 176)
     practical: 0,          // Prático NP (0-4): reminder to recover NP IP after each roll (LB p. 177)
     messageMode: "public", // visibility of the Travel Roll message
@@ -52,6 +54,9 @@ export function normalizeConfig(raw = {}) {
   const scale = Math.round(Number(c.partyScale));
   c.partyScale = Number.isFinite(scale) ? Math.min(200, Math.max(50, scale)) : 100;
   c.lookfar = !!c.lookfar;
+  c.veteran = !!c.veteran;
+  c.veteranBy = c.veteran && typeof c.veteranBy === "string" ? c.veteranBy : "";
+  c.playersVeteran = c.playersVeteran !== false;
   c.manaChat = c.manaChat !== false;
   c.manaMessage = cleanText(c.manaMessage);
   const byElement = raw.manaMessages && typeof raw.manaMessages === "object" ? raw.manaMessages : {};

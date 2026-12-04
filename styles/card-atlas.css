@@ -587,6 +587,27 @@
   font-weight: 600;
   letter-spacing: 0.03em;
 }
+/* Viajante Experiente: a toggle in the status line (a plain chip for players who may not mark it). */
+.card-atlas-window .ca-chip.ca-veteran { pointer-events: auto; }
+.card-atlas-window button.ca-chip.ca-veteran {
+  height: auto;
+  margin: 0;
+  width: auto;
+  flex: 0 0 auto;
+  line-height: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.78;
+}
+.card-atlas-window button.ca-chip.ca-veteran:hover,
+.card-atlas-window button.ca-chip.ca-veteran:focus-visible { opacity: 1; border-color: var(--ca-gold); }
+.card-atlas-window .ca-chip.ca-veteran.is-on {
+  opacity: 1;
+  border-color: var(--ca-gold);
+  background: linear-gradient(rgba(91, 71, 34, 0.92), rgba(61, 48, 24, 0.92));
+  color: #fff3d0;
+}
+.card-atlas-window .ca-chip.ca-veteran.is-on i { color: #ffe49a; }
 .card-atlas-window .ca-zoom {
   position: absolute;
   top: 10px;
@@ -1207,3 +1228,4 @@
 }
 .card-atlas-chat .ca-mana-line i { color: color-mix(in srgb, var(--ca-mana) 70%, black); }
 .card-atlas-chat.ca-dayend { border-left: 3px solid #c9a75a; padding-left: 6px; }
+.card-atlas-chat.ca-veteran { border-left: 3px solid #c9a75a; padding-left: 6px; }

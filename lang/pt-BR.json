@@ -410,6 +410,9 @@
       "travelTitle": "Teste de Viagem: dia {day}",
       "threatLine": "Ameaça {threat}: {die}",
       "veteran": "Viajante Experiente: {from} vira {to}",
+      "veteranTitle": "Viajante Experiente",
+      "veteranOn": "{name} marcou Viajante Experiente: o dado do Teste de Viagem fica um passo menor (mínimo d6).",
+      "veteranOff": "{name} desmarcou Viajante Experiente: o Teste de Viagem volta ao dado da ameaça.",
       "treasureHunter": "Caçador de Tesouros: descoberta com {max} ou menos",
       "rerolled": "Rolado de novo (Cartografia): vale o novo resultado",
       "practical": "Prático: o Andarilho recupera {n} PI.",
@@ -435,7 +438,13 @@
       "locked": "Grupo parado",
       "rollNow": "Rolar o Teste de Viagem do dia {day} ({die})",
       "gmWillRoll": "Dia {day}: o mestre vai rolar o Teste de Viagem",
-      "lookfarWait": "Esperando a rolagem de {name} no Lookfar"
+      "lookfarWait": "Esperando a rolagem de {name} no Lookfar",
+      "veteran": "Viajante Experiente",
+      "veteranOffTip": "Alguém do grupo tem Viajante Experiente (Andarilho, LB p. 177)?",
+      "veteranOnTip": "O dado do Teste de Viagem está um passo menor (mínimo d6). Não acumula se mais de um PJ tiver o poder.",
+      "veteranBy": "Marcado por {name}.",
+      "veteranMark": "Clique para marcar: o dado do Teste de Viagem fica um passo menor (mínimo d6).",
+      "veteranUnmark": "Clique para desmarcar."
     },
     "Reason": {
       "noGM": "É preciso um mestre conectado.",
@@ -458,7 +467,8 @@
       "rollPending": "Falta o Teste de Viagem do dia. Rolem antes de seguir viagem.",
       "noPending": "Não há Teste de Viagem pendente.",
       "gmRolls": "Neste mapa, quem rola o Teste de Viagem é o mestre.",
-      "badDie": "Essa rolagem não corresponde ao dado do dia."
+      "badDie": "Essa rolagem não corresponde ao dado do dia.",
+      "gmOnlyVeteran": "Neste mapa, só o mestre marca Viajante Experiente."
     },
     "Notify": {
       "noGM": "É preciso um mestre conectado.",
@@ -653,6 +663,8 @@
       "wayfarer": "Poderes de Andarilho no grupo",
       "wayfarerHint": "Marque o que algum PJ tem (LB p. 176-177).",
       "veteran": "Viajante Experiente (dado um passo menor, mínimo d6)",
+      "playersVeteran": "Jogadores marcam Viajante Experiente no mapa",
+      "playersVeteranHint": "Mostra aos jogadores o botão Viajante Experiente na linha de status do mapa. O chat avisa quem marcou ou desmarcou.",
       "treasureHunter": "Caçador de Tesouros (descoberta com NP + 1 ou menos)",
       "practical": "Prático (lembrete: recupera NP PI após cada teste)",
       "rollBy": "Quem rola o Teste de Viagem",
