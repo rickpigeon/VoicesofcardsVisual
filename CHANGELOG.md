@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+- Ícones novos em todas as janelas, na barra e nas cartas, num conjunto só. As opções de viagem já salvas continuam com o ícone escolhido.
+- *Virar/ocultar* e *Olho* têm ícones diferentes na barra.
+- O mapa mostrado aos jogadores aparece marcado na lista de mapas.
+- Na janela *Novo mapa*, o campo do código aparece inteiro e o resumo da prévia ficou mais fácil de ler.
+- Textos pequenos maiores, foco do teclado sempre visível e nome em todos os botões para leitores de tela.
+- "Reduzir movimento" do sistema também para o sinal no mapa.
+- Pedidos vindos de outro computador em nome do mestre são recusados.
+
 ## 1.4.0
 
 - **Jogadores marcam Viajante Experiente.** Um botão novo na linha de status do mapa:
@@ -87,4 +97,4 @@
 - Teste de Viagem de Fabula Ultima (LB p. 106-109) por dia de viagem, com Viajante Experiente, Caçador de Tesouros e Prático.
 - Mão de opções de viagem para os jogadores (descanso, inventário, PI, serviços, novo lugar com PF, regras opcionais).
 - Biblioteca de terrenos e opções editáveis, exportação/importação de mapas em JSON, pt-BR e inglês.
-- Compatível com Foundry v13 e v14 (visibilidade das mensagens tratada em `scripts/compat.mjs`).
+- Compatível com Foundry v13 e v14.

@@ -1,8 +1,4 @@
-/**
- * Playing a travel option from the hand (client side): collect the choice / text,
- * post the card to chat as the player, then ask the GM for anything that changes the board.
- */
-import { esc, loc, txt } from "./constants.mjs";
+import { esc, iconClass, loc, txt } from "./constants.mjs";
 import { postOptionCard } from "./chat.mjs";
 import { needsGM, request } from "./engine.mjs";
 import { getBoard, getOptions } from "./store.mjs";
@@ -14,11 +10,6 @@ export function visibleOptions() {
   return getOptions().filter(o => o.enabled && (!o.gmOnly || game.user.isGM));
 }
 
-/**
- * Dialog content as an HTML string (every user value escaped). Foundry cleans string content,
- * and all the tags and attributes used here are on its allowed list; a string works in every
- * v13 and v14 build.
- */
 function dialogBody(option) {
   const parts = [];
   const desc = txt(option.description);
@@ -53,10 +44,10 @@ export async function playOption(boardId, optionId) {
 
   if ( option.choices?.length || option.prompt ) {
     const data = await DialogV2.input({
-      window: { title, icon: option.icon || "fa-solid fa-star" },
+      window: { title, icon: iconClass(option.icon) },
       classes: ["card-atlas-dialog-app"],
       content: dialogBody(option),
-      ok: { label: loc("Hand.play"), icon: "fa-solid fa-hand" },
+      ok: { label: loc("Hand.play"), icon: "ca-ic ca-ic-hand" },
       rejectClose: false
     });
     if ( !data ) return;
@@ -66,11 +57,11 @@ export async function playOption(boardId, optionId) {
   }
   else if ( option.confirm ) {
     const ok = await DialogV2.confirm({
-      window: { title, icon: option.icon || "fa-solid fa-star" },
+      window: { title, icon: iconClass(option.icon) },
       classes: ["card-atlas-dialog-app"],
       content: dialogBody(option),
-      yes: { label: loc("Hand.play"), icon: "fa-solid fa-hand" },
-      no: { label: loc("Common.cancel"), icon: "fa-solid fa-xmark" },
+      yes: { label: loc("Hand.play"), icon: "ca-ic ca-ic-hand" },
+      no: { label: loc("Common.cancel"), icon: "ca-ic ca-ic-x" },
       rejectClose: false
     });
     if ( !ok ) return;
@@ -82,12 +73,10 @@ export async function playOption(boardId, optionId) {
       ui.notifications.warn(loc("Notify.badMacro"));
       return;
     }
-    // Script macros receive `scope` values as local variables.
     return macro.execute({ board: getBoard(boardId), option, choice, text });
   }
 
   await postOptionCard(option, { choice, text });
-  // With players rolling, a "Travel Roll" card rolls the pending day on this player's client.
   const board = getBoard(boardId);
   if ( option.action === "travelRoll" && !option.step && board?.travel.pending && board.config.rollBy === "players" ) {
     return rollTravelNow(boardId);

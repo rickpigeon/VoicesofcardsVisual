@@ -1,6 +1,3 @@
-// Draws the art of the places added in 1.3.0 (assets/terrain/<id>.svg), in the style of the 1.0 cards:
-// 200 x 280, flat shapes with gradients and a soft vignette. Not shipped in the module zip.
-// node tools/gen-places-art.cjs [module-root]   (default: the folder above tools/)
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -18,10 +15,6 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-/* ------------------------------------------------------------------ */
-/*  Scene: collects gradients and shapes                               */
-/* ------------------------------------------------------------------ */
 
 class Scene {
   constructor(id) {
@@ -50,16 +43,11 @@ class Scene {
   }
 }
 
-/** A stop: "#hex", or [color, opacity], or [color, opacity, offset]. */
 function stop(c, i, n) {
   const [color, op, off] = Array.isArray(c) ? c : [c, undefined, undefined];
   const o = off ?? (n === 1 ? 0 : i / (n - 1));
   return `<stop offset="${f(o)}" stop-color="${color}"${op !== undefined ? ` stop-opacity="${op}"` : ""}/>`;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Backgrounds                                                        */
-/* ------------------------------------------------------------------ */
 
 const SKY = {
   day: ["#a9cfe6", "#e8f2f4"],
@@ -136,10 +124,6 @@ function floor(S, y, color, line) {
   return s;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Nature                                                             */
-/* ------------------------------------------------------------------ */
-
 function roundTree(x, y, s = 1, leaf = "#3f7a35", light = "#6fae4f") {
   return `<rect x="${f(x - 2 * s)}" y="${y}" width="${f(4 * s)}" height="${f(12 * s)}" fill="#5a3b22"/><circle cx="${x}" cy="${f(y - 4 * s)}" r="${f(12 * s)}" fill="${leaf}"/><circle cx="${f(x - 4 * s)}" cy="${f(y - 8 * s)}" r="${f(6 * s)}" fill="${light}" opacity="0.6"/>`;
 }
@@ -197,10 +181,6 @@ function dragon(x, y, s, color = "#2a1a1a") {
 function bird(x, y, s, color = "#2a2a2a") {
   return `<path d="M${f(x - 6 * s)} ${y} Q ${f(x - 3 * s)} ${f(y - 4 * s)} ${x} ${y} Q ${f(x + 3 * s)} ${f(y - 4 * s)} ${f(x + 6 * s)} ${y}" stroke="${color}" stroke-width="${f(1.4 * s)}" fill="none"/>`;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Buildings                                                          */
-/* ------------------------------------------------------------------ */
 
 function house(x, y, w, h, roof, wall = "#f1e3c4", lit = "#ffd77a") {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" opacity="0.06"/>`
@@ -349,10 +329,6 @@ function steam(S, x, y, n = 4, color = "#ffffff") {
   return s;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Emblems (signs, crests, dungeon marks)                             */
-/* ------------------------------------------------------------------ */
-
 function emblem(kind, cx, cy, s, c = "#3a2414") {
   const k = s / 10;
   const P = (d, extra = "") => `<path transform="translate(${cx} ${cy}) scale(${f(k)})" d="${d}" fill="${c}"${extra}/>`;
@@ -393,24 +369,16 @@ function emblem(kind, cx, cy, s, c = "#3a2414") {
     default: return `<circle cx="${cx}" cy="${cy}" r="${f(6 * k)}" fill="${c}"/>`;
   }
 }
-/** A hanging sign with an emblem (shops, guilds). */
 function sign(x, y, kind, board = "#c8a26a", ink = "#3a2414", s = 1) {
   return `<path d="M${x - 16 * s} ${y - 14 * s} H${x + 2 * s}" stroke="#2a1a10" stroke-width="${2.4 * s}"/><path d="M${x - 10 * s} ${y - 14 * s} V${y - 10 * s} M${x - 2 * s} ${y - 14 * s} V${y - 10 * s}" stroke="#2a1a10" stroke-width="${1.2 * s}"/><rect x="${x - 17 * s}" y="${y - 10 * s}" width="${22 * s}" height="${20 * s}" rx="${3 * s}" fill="${board}" stroke="#2a1a10" stroke-width="${1.5 * s}"/>${emblem(kind, x - 6 * s, y, 8 * s, ink)}`;
 }
-/** A round crest on a wall. */
 function crest(x, y, kind, ring = "#e6b73c", fill = "#7a2a2a", ink = "#f4e6c0", r = 14) {
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="3"/>${emblem(kind, x, y, r * 0.75, ink)}`;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Shared compositions                                                */
-/* ------------------------------------------------------------------ */
-
-/** A day landscape with gentle hills. */
 function meadow(S, kind = "day", g = ["#8db35a", "#5f8c3a"], y = 160) {
   return sky(S, kind) + cloud(48, 40, 1) + cloud(150, 64, 0.8) + band(y - 10, g[0], 8, 0.8) + ground(S, y, g[0], g[1]);
 }
-/** A building front used by shops and halls: wall, roof, door, windows, optional sign. */
 function facade(S, { x = 30, w = 140, base = 230, h = 100, wall = "#e8dcc0", roof = "#8a3a2a", door = "#5a3418", roofKind = "gable", windows = 2, lit = "#ffd77a", trim = null } = {}) {
   let s = `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x + w * 0.6}" y="${base - h}" width="${w * 0.4}" height="${h}" fill="#000" opacity="0.08"/>`;
   if ( roofKind === "gable" ) s += `<path d="M${x - 8} ${base - h + 2} L${x + w / 2} ${base - h - w * 0.32} L${x + w + 8} ${base - h + 2} Z" fill="${roof}"/><path d="M${x + w / 2} ${base - h - w * 0.32} L${x + w + 8} ${base - h + 2} L${x + w / 2} ${base - h + 2} Z" fill="#000" opacity="0.15"/>`;
@@ -423,28 +391,20 @@ function facade(S, { x = 30, w = 140, base = 230, h = 100, wall = "#e8dcc0", roo
   }
   return s;
 }
-/** A street in front of a building. */
 function street(S, y = 230, color = "#b8a888") {
   let s = `<rect y="${y}" width="${W}" height="${H - y}" fill="${color}"/>`;
   for ( let x = -10; x < W; x += 24 ) s += `<rect x="${x + (S.r() * 6)}" y="${y + 10 + S.r() * 30}" width="18" height="8" rx="3" fill="#000" opacity="0.08"/>`;
   return s;
 }
-/** Interior of a dungeon: brick wall and a floor. */
 function dungeonRoom(S, wallColor = "#4e4856", mortar = "#3a3540", floorColor = "#3a3540", line = "#2a2630", y = 180) {
   return bricks(S, 0, 0, W, y + 20, wallColor, mortar, 30, 16) + floor(S, y, floorColor, line);
 }
-/** A dark cave entrance in a slope (dungeon-ish places). */
 function caveMouth(S, x, base, w, h, rockColor = "#6a6470") {
   return `<path d="M${x - w} ${base} Q ${x - w * 0.9} ${base - h * 1.1} ${x} ${base - h * 1.2} Q ${x + w * 0.9} ${base - h * 1.1} ${x + w} ${base} Z" fill="${rockColor}"/><path d="M${f(x - w * 0.55)} ${base} Q ${f(x - w * 0.5)} ${f(base - h * 0.8)} ${x} ${f(base - h * 0.85)} Q ${f(x + w * 0.5)} ${f(base - h * 0.8)} ${f(x + w * 0.55)} ${base} Z" fill="${S.lin(["#1a1620", "#05040a"])}"/>`;
 }
 
-/* ------------------------------------------------------------------ */
-/*  The places                                                         */
-/* ------------------------------------------------------------------ */
-
 const A = {};
 
-/* ---------- Cities and inhabited areas ---------- */
 A.capital = S => S.add(sky(S, "bright"), cloud(40, 34, 0.9), cloud(160, 56, 1),
   tower(84, 66, 32, 110, "#d6cfc0", "#7a4f9a", "#e6b73c"), tower(30, 98, 26, 84, "#d6cfc0", "#4c5fa8"), tower(144, 92, 28, 88, "#d6cfc0", "#4c5fa8"),
   dome(100, 120, 44, 40, "#e8e0d0"), wall(S, 164, 46, "#d8d0c2"), gate(100, 210, 30, 40, "#a89c88"), crest(100, 182, "crown", "#e6b73c", "#5a3a8a", "#f4e6c0", 9),
@@ -497,7 +457,6 @@ A.ruinCity = S => S.add(sky(S, "day"), cloud(150, 40, 0.9), pyramid(100, 176, 18
 A.walledVillage = S => S.add(meadow(S, "day", ["#8db35a", "#5f8c3a"], 220), house(40, 112, 40, 30, "#b5452f"), house(116, 104, 44, 36, "#c8823a"), tower(10, 120, 26, 100, "#b8ac98", "#6a4a3a"), tower(164, 120, 26, 100, "#b8ac98", "#6a4a3a"),
   crenels(30, 166, 156, "#c8bca8", 14), bricks(S, 30, 156, 136, 64, "#c8bca8", "#9a8e7a", 22, 11), gate(100, 220, 34, 50, "#9a8e7a", "#3a2414"), `<path d="M84 186 h32 M84 194 h32 M84 202 h32 M84 210 h32" stroke="#5a3b22" stroke-width="2"/>`);
 
-/* ---------- Natural areas ---------- */
 A.enchantedForest = S => {
   S.add(`<rect width="200" height="280" fill="${S.lin(["#1d3a4a", "#2a5a5a", "#3a7a5a"])}"/>`);
   for ( const [x, b, h] of [[20, 220, 150], [70, 250, 190], [130, 230, 170], [180, 260, 200]] ) S.add(`<path d="M${x - 5} ${b} C ${x - 6} ${b - h * 0.5}, ${x + 6} ${b - h * 0.6}, ${x} ${b - h}" stroke="#2a3a2a" stroke-width="10" fill="none"/>`, `<circle cx="${x}" cy="${b - h}" r="${h * 0.22}" fill="#2f6a55"/><circle cx="${x - 10}" cy="${b - h + 10}" r="${h * 0.14}" fill="#4a9a7a" opacity="0.7"/>`);
@@ -552,7 +511,6 @@ A.crystalCave = S => S.add(`<rect width="200" height="280" fill="${S.lin(["#1a16
 A.dragonValley = S => S.add(sky(S, "dusk"), peak(30, 200, 70, 150, "#6a5a5a", "#4a3a3a"), peak(170, 200, 70, 160, "#6a5a5a", "#4a3a3a"), band(190, "#5a4a3a", 8), ground(S, 200, "#6a5a3a", "#3a2a1a"),
   dragon(100, 90, 1.5, "#2a1414"), dragon(150, 50, 0.6, "#3a1a1a"), `<path d="M40 240 Q 50 226 70 236 Q 76 248 60 252 Z M120 250 Q 140 236 160 250" stroke="#e8dcc0" stroke-width="4" fill="none"/>`, skull(100, 246, 0.9, "#e8dcc0"), `<ellipse cx="160" cy="232" rx="10" ry="7" fill="#c8a86a"/><ellipse cx="172" cy="234" rx="8" ry="6" fill="#d8b878"/>`);
 
-/* ---------- Dungeons and places to explore ---------- */
 A.dungeonWing = S => S.add(dungeonRoom(S), ...[22, 162].map(x => column(x, 90, 110, "#7a7480")), `<path d="M38 90 Q 100 30 162 90" stroke="#7a7480" stroke-width="10" fill="none"/>`,
   torch(S, 70, 120), torch(S, 130, 120), `<rect x="76" y="160" width="48" height="40" fill="#1a1620"/>`, `<path d="M76 160 Q 100 140 124 160" fill="#1a1620"/>`, `<ellipse cx="100" cy="250" rx="40" ry="8" fill="#000" opacity="0.25"/>`);
 A.dungeonCell = S => S.add(dungeonRoom(S, "#4a4450", "#36303c", "#34303a", "#24202a"), `<path d="M60 150 L60 200 M140 150 L140 200" stroke="#2a2630" stroke-width="2"/>`,
@@ -616,7 +574,6 @@ A.cursedGraveyard = S => S.add(sky(S, "night"), `<circle cx="150" cy="50" r="18"
 A.buriedCity = S => S.add(sky(S, "desert"), dome(60, 200, 70, 70, "#c8a878", "#e6b73c"), tower(124, 140, 30, 64, "#c8a878", "#a8885a", null), `<rect y="190" width="200" height="90" fill="${S.lin(["#e8c88a", "#c8a060"])}"/>`,
   `<path d="M-10 196 C 40 176, 90 190, 130 186 S 190 196, 210 180 L210 210 L-10 210 Z" fill="#e8c88a"/>`, `<rect x="44" y="176" width="14" height="14" fill="#2a2018"/>`, column(160, 200, 20, "#d8c098", true), `<path d="M20 230 C 60 220, 100 236, 160 226" stroke="#fbe2a8" stroke-width="2.5" fill="none"/>`);
 
-/* ---------- Magical and supernatural areas ---------- */
 A.fairyRealm = S => S.add(sky(S, "dream"), cloud(40, 40, 1, "#fff", 0.7), `<path d="M0 170 Q 100 150 200 172 L200 280 L0 280 Z" fill="${S.lin(["#a8e0a0", "#6ab07a"])}"/>`,
   tower(70, 100, 24, 80, "#f8d8f0", "#c86ae8", "#f4b8e0"), tower(108, 80, 28, 100, "#f8d8f0", "#e86aa8", "#c8e8ff"), mushroom(40, 200, 2.2, "#e86ae8", "#fff"), mushroom(166, 196, 1.8, "#6ac8e8", "#fff"),
   ...Array.from({ length: 8 }, () => `<g transform="translate(${f(20 + S.r() * 160)} ${f(60 + S.r() * 140)})"><ellipse cx="-3" cy="0" rx="4" ry="2.5" fill="#fff" opacity="0.85"/><ellipse cx="3" cy="0" rx="4" ry="2.5" fill="#fff" opacity="0.85"/><circle r="1.6" fill="#ffe8a0"/></g>`),
@@ -666,7 +623,6 @@ A.spiritSanctuary = S => S.add(sky(S, "dusk"), `<path d="M50 240 V100 M150 240 V
 A.dimensionPortal = S => S.add(sky(S, "magic"), stars(S, 30), ground(S, 230, "#4a4a5a", "#2a2a3a"), portal(S, 100, 150, 46, "#a86ae8"), `<rect x="46" y="200" width="108" height="30" fill="#6a6470"/><rect x="54" y="190" width="92" height="12" fill="#7a7480"/>`,
   ...[0, 1, 2, 3, 4, 5].map(i => { const x = f(100 + Math.cos(i * 1.05) * 60), y = f(150 + Math.sin(i * 1.05) * 72); return `<path d="M${x - 4} ${y + 5} L${x} ${y - 5} L${x + 4} ${y + 5} M${x - 3} ${y + 1} H${x + 3}" stroke="#e8d8ff" stroke-width="1.6" fill="none"/>`; }), sparkles(S, 8, [40, 60, 120, 160], "#f0e0ff"));
 
-/* ---------- Technological and industrial areas ---------- */
 A.autoFactory = S => S.add(bricks(S, 0, 0, 200, 170, "#6a6a6a", "#4a4a4a", 30, 15), `<rect y="170" width="200" height="110" fill="#3a3a40"/>`, `<rect x="0" y="196" width="200" height="22" fill="#2a2a30"/>`,
   ...[10, 50, 90, 130, 170].map(x => `<circle cx="${x}" cy="207" r="8" fill="#5a5a60"/><rect x="${x - 8}" y="190" width="16" height="10" fill="#c8a040"/>`),
   `<g stroke="#9aa0aa" stroke-width="6" fill="none" stroke-linecap="round"><path d="M50 60 L70 120 L60 168"/><path d="M150 60 L130 120 L140 168"/></g>`, gear(40, 60, 18, "#5a5a60"), gear(160, 64, 14, "#5a5a60"), gear(100, 40, 22, "#7a7a80"),
@@ -702,7 +658,6 @@ A.magicWeaponsFacility = S => S.add(bricks(S, 0, 0, 200, 190, "#4a3a5a", "#34283
   `<path d="M40 190 V140 L100 110 M160 190 V140 L100 110" stroke="#8a8a9a" stroke-width="4" fill="none"/>`, `<g transform="translate(150 230)"><rect x="-30" y="-10" width="60" height="20" rx="4" fill="#5a5a6a"/><rect x="10" y="-6" width="40" height="8" fill="#7a7a8a"/><circle cx="-10" cy="12" r="6" fill="#2a2a2a"/><circle cx="12" cy="12" r="6" fill="#2a2a2a"/></g>`,
   `<path d="M20 260 L40 240 M30 266 L50 246" stroke="#f0d040" stroke-width="3"/>`, emblem("lightning", 40, 60, 10, "#e8c8ff"));
 
-/* ---------- Social and service places ---------- */
 const shop = (S, o) => S.add(sky(S, o.sky ?? "day"), cloud(40, 40, 0.8), facade(S, o), street(S, o.base ?? 230), ...(o.extra ?? []));
 A.adventurersGuild = S => shop(S, { wall: "#c8a07a", roof: "#5a3a2a", windows: 2, extra: [sign(176, 120, "swordShield", "#c8a26a"), `<rect x="36" y="196" width="34" height="26" fill="#8a6a4a" stroke="#4a3220" stroke-width="2"/><rect x="40" y="200" width="12" height="9" fill="#f4ecd8"/><rect x="54" y="204" width="12" height="10" fill="#f4ecd8"/>`, banner(150, 160, "#b5452f")] });
 A.merchantsGuild = S => shop(S, { wall: "#e8d8b0", roof: "#b8943a", roofKind: "pediment", trim: "#e6b73c", windows: 3, extra: [crest(100, 110, "scales", "#e6b73c", "#8a6a2a", "#f4e6c0", 14), emblem("coin", 44, 250, 7, "#e6b73c"), emblem("coin", 150, 256, 8, "#e6b73c")] });
@@ -739,7 +694,6 @@ A.religiousOrder = S => S.add(sky(S, "gold"), spire(100, 230, 70, 210, "#f0e8d8"
   gate(100, 230, 28, 44, "#d8d0c0", "#5a4a3a"), emblem("cross", 100, 30, 9, "#e6b73c"), banner(20, 170, "#c8b880"), banner(176, 170, "#c8b880"), ground(S, 230, "#d8d0b8", "#b8b098"),
   `<g fill="#6a5a7a"><circle cx="60" cy="246" r="4"/><path d="M54 270 L60 250 L66 270 Z"/><circle cx="140" cy="250" r="4"/><path d="M134 274 L140 254 L146 274 Z"/></g>`);
 
-/* ---------- Hero's journey ---------- */
 const dungeonDoor = (S, o) => S.add(sky(S, o.sky), ...(o.back ?? []), caveMouth(S, 100, 236, 60, 120, o.rock), ...(o.extra ?? []), ground(S, 236, o.g[0], o.g[1]), crest(100, 112, o.mark, o.ring ?? "#e6b73c", o.crest, o.ink ?? "#ffffff", 14));
 A.firstDungeon = S => dungeonDoor(S, { sky: "day", rock: "#8a8a7a", g: ["#7aa64a", "#4f7a2c"], mark: "star", crest: "#5a7a4a", back: [cloud(40, 40, 0.9), band(150, "#6a9a4a", 8)], extra: [roundTree(30, 220, 1), roundTree(176, 216, 1.1), `<path d="M96 280 L100 236 L104 280 Z" fill="#d9bf8a"/>`] });
 A.fireDungeon = S => dungeonDoor(S, { sky: "hell", rock: "#4a2a22", g: ["#5a2a1a", "#2a0a04"], mark: "flame", crest: "#b83a2a", extra: [glow(S, 100, 200, 60, 60, "#ff6a1a", 0.7), flame(40, 236, 0.9), flame(162, 236, 1)] });
@@ -766,8 +720,6 @@ A.villainFortress = S => S.add(sky(S, "hell"), peak(30, 200, 60, 140, "#3a1a1a",
 A.lastDungeon = S => S.add(`<rect width="200" height="280" fill="${S.lin(["#05020a", "#2a0a3a", "#5a1a4a"])}"/>`, stars(S, 30, [0, 0, 200, 120], "#e8b8ff"), `<path d="M20 280 L40 120 L70 140 L100 20 L130 140 L160 120 L180 280 Z" fill="#14081c"/>`,
   `<path d="M100 20 L130 140 L160 120 L180 280 H100 Z" fill="#000" opacity="0.35"/>`, portal(S, 100, 210, 26, "#e84ae8", "#05020a"), crest(100, 100, "eye", "#c8402c", "#1a0a24", "#ff4ae0", 12),
   ...[0, 1, 2, 3].map(i => `<path d="M${30 + i * 46} 280 L${36 + i * 46} 250 L${42 + i * 46} 280 Z" fill="#2a0a3a"/>`), glow(S, 100, 210, 80, 60, "#e84ae8", 0.35));
-
-/* ------------------------------------------------------------------ */
 
 const outDir = path.join(ROOT, "assets", "terrain");
 fs.mkdirSync(outDir, { recursive: true });

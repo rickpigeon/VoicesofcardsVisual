@@ -16,7 +16,7 @@
           <input type="color" name="terrains.{{@index}}.color" value="{{color}}" aria-label="{{localize 'CARDATLAS.Terrains.color'}}">
           <label class="ca-inline"><input type="checkbox" name="terrains.{{@index}}.passable" {{checked passable}}> {{localize "CARDATLAS.Terrains.passable"}}</label>
           <label class="ca-inline"><input type="checkbox" name="terrains.{{@index}}.banner" {{checked banner}}> {{localize "CARDATLAS.Terrains.banner"}}</label>
-          <button type="button" class="ca-icon-btn" data-action="deleteRow" data-tooltip="{{localize 'CARDATLAS.Common.delete'}}"><i class="fa-solid fa-trash"></i></button>
+          <button type="button" class="ca-icon-btn" data-action="deleteRow" data-tooltip="{{localize 'CARDATLAS.Common.delete'}}" aria-label="{{localize 'CARDATLAS.Common.delete'}}"><i class="ca-ic ca-ic-trash"></i></button>
         </div>
         <div class="ca-row-line">
           <file-picker name="terrains.{{@index}}.img" type="image" value="{{img}}"></file-picker>
@@ -29,8 +29,8 @@
     {{/each}}
   </div>
   <footer class="form-footer">
-    <button type="button" data-action="addRow"><i class="fa-solid fa-plus"></i> {{localize "CARDATLAS.Terrains.add"}}</button>
-    <button type="button" data-action="resetDefaults"><i class="fa-solid fa-rotate-left"></i> {{localize "CARDATLAS.Terrains.reset"}}</button>
-    <button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{localize "CARDATLAS.Common.save"}}</button>
+    <button type="button" data-action="addRow"><i class="ca-ic ca-ic-plus"></i> {{localize "CARDATLAS.Terrains.add"}}</button>
+    <button type="button" data-action="resetDefaults"><i class="ca-ic ca-ic-rotate-ccw"></i> {{localize "CARDATLAS.Terrains.reset"}}</button>
+    <button type="submit"><i class="ca-ic ca-ic-save"></i> {{localize "CARDATLAS.Common.save"}}</button>
   </footer>
 </div>

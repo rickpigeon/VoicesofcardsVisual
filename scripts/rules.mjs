@@ -1,9 +1,3 @@
-/**
- * Pure board rules: geometry, threat, passability, (de)serialization.
- * No Foundry calls here, so the same code runs in the GM engine, in every client's view
- * and in the local preview harness.
- */
-
 import { ELEMENT_KEYS } from "./constants.mjs";
 
 const THREATS = ["minimal", "low", "medium", "high", "veryHigh"];
@@ -15,36 +9,35 @@ export const PARTY_FRAMES = ["ring", "none"];
 
 export function defaultConfig() {
   return {
-    revealRadius: 1,       // cards turned around the group after each step
-    diagonal: false,       // allow diagonal steps (and square reveal)
-    movesPerDay: 3,        // cards walked per travel day (LB p. 106: the GM sets the day's length)
-    rollBy: "auto",        // who rolls the Travel Roll: auto (at once) | gm | players
-    lookfar: false,        // roll through the Lookfar module's Travel Check dialog when it is active
-    lockOnDanger: true,    // "unless stopped by a danger..." (LB p. 106)
-    veteran: false,        // Viajante Experiente: travel die one step smaller, min d6 (LB p. 177)
-    veteranBy: "",         // id of the user who marked Viajante Experiente from the map ("" = the GM's config)
-    playersVeteran: true,  // players may mark Viajante Experiente from the map's status line
-    treasureHunter: 0,     // Caçador de Tesouros NP (0-2): discovery on NP+1 or less (LB p. 176)
-    practical: 0,          // Prático NP (0-4): reminder to recover NP IP after each roll (LB p. 177)
-    messageMode: "public", // visibility of the Travel Roll message
-    dangerTable: "",       // RollTable UUID drawn on a danger
-    discoveryTable: "",    // RollTable UUID drawn on a discovery
-    tilt: 18,              // table tilt in degrees (0 = flat)
-    partyToken: "party",   // built-in token art (PARTY_TOKENS) or "custom"
-    partyImg: "",          // custom token image (used with partyToken "custom")
-    partyFrame: "ring",    // ring (round, golden ring) | none (the image as it is, for cut-out tokens)
-    partyColor: "#d8b25e", // ring colour
-    partyScale: 100,       // token size in %
-    partyLabel: "",        // name shown under the token
-    manaChat: true,        // first arrival at a visible mana card adds the mana line to the chat
-    manaMessage: "",       // the board's mana message for every element ("" = the default sentence)
-    manaMessages: {},      // a message per element, over manaMessage ({ fire: "...", ... })
-    backImg: "",           // custom card back
-    follow: true           // camera follows the group
+    revealRadius: 1,
+    diagonal: false,
+    movesPerDay: 3,
+    rollBy: "auto",
+    lookfar: false,
+    lockOnDanger: true,
+    veteran: false,
+    veteranBy: "",
+    playersVeteran: true,
+    treasureHunter: 0,
+    practical: 0,
+    messageMode: "public",
+    dangerTable: "",
+    discoveryTable: "",
+    tilt: 18,
+    partyToken: "party",
+    partyImg: "",
+    partyFrame: "ring",
+    partyColor: "#d8b25e",
+    partyScale: 100,
+    partyLabel: "",
+    manaChat: true,
+    manaMessage: "",
+    manaMessages: {},
+    backImg: "",
+    follow: true
   };
 }
 
-/** Fill and fix a stored config, including boards saved before 1.1 (autoRoll, partyImg only). */
 export function normalizeConfig(raw = {}) {
   const c = { ...defaultConfig(), ...raw };
   if ( !ROLL_BY.includes(raw.rollBy) ) c.rollBy = raw.autoRoll === false ? "gm" : "auto";
@@ -68,28 +61,18 @@ export function normalizeConfig(raw = {}) {
   return c;
 }
 
-/** Longest mana message kept (a chat line, not a journal page). */
 export const MANA_TEXT_MAX = 600;
 
 function cleanText(value) {
   return typeof value === "string" ? value.trim().slice(0, MANA_TEXT_MAX) : "";
 }
 
-/* -------------------------------------------- */
-/*  Travel Roll (Livro Básico p. 106-109)        */
-/* -------------------------------------------- */
-
-/** Die for a day of the given threat: the threat's die, one step smaller for Viajante Experiente. */
 export function travelDie(config, threat) {
   const baseDie = THREAT_DICE[threat] ?? 8;
   const die = config?.veteran ? DICE[Math.max(0, DICE.indexOf(baseDie) - 1)] : baseDie;
   return { baseDie, die };
 }
 
-/**
- * Outcome of a Travel Roll: 6+ danger; discovery on 1, or up to NP + 1 with Caçador de Tesouros.
- * `variant` follows Lookfar's variant rules (2-3 is a minor discovery, 1 a major one).
- */
 export function travelOutcome(config, total, { variant = false } = {}) {
   const hunter = Math.max(0, Math.min(2, Number(config?.treasureHunter) || 0));
   const discoveryMax = variant ? 3 : 1 + hunter;
@@ -129,7 +112,6 @@ export function distance(board, a, b) {
   return board.config.diagonal ? Math.max(dx, dy) : dx + dy;
 }
 
-/** Indices of existing cards within `radius` of (x, y), including the center. */
 export function cellsInRadius(board, x, y, radius) {
   const out = [];
   const r = Math.max(0, Math.floor(radius));
@@ -143,7 +125,6 @@ export function cellsInRadius(board, x, y, radius) {
   return out;
 }
 
-/** Turn every card within `radius` face up. Returns the indices that changed. */
 export function revealAround(board, x, y, radius) {
   const changed = [];
   for ( const i of cellsInRadius(board, x, y, radius) ) {
@@ -184,7 +165,6 @@ export function isPassable(cell, terrains) {
   return t ? (t.passable !== false) : true;
 }
 
-/** Strip default values so the stored setting stays small. */
 export function compactCell(c) {
   if ( !c ) return null;
   const out = { terrain: c.terrain || "plains" };
@@ -213,7 +193,6 @@ export function compactBoard(board) {
   };
 }
 
-/** Fill missing fields of a stored (or imported) board. */
 export function normalizeBoard(raw) {
   if ( !raw || typeof raw !== "object" ) return null;
   const cols = Math.max(1, Math.min(80, Math.floor(Number(raw.cols) || 1)));
@@ -238,7 +217,6 @@ export function normalizeBoard(raw) {
   return board;
 }
 
-/** Change the grid size, keeping the cards that still fit (new space is filled with `fill`). */
 export function resizeBoard(board, cols, rows, fill = "plains") {
   const cells = [];
   for ( let y = 0; y < rows; y++ ) {

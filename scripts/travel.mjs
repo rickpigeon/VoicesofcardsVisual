@@ -1,12 +1,3 @@
-/**
- * Rolling the Travel Roll from a client: the GM's toolbar button or the "Rolar" button in the
- * status line. Depending on the board:
- *  - GM: rolls at once (or ends the day now and rolls it);
- *  - players (rollBy "players"): the player rolls on their own client, the roll is posted as
- *    them, and the GM checks and applies the result;
- *  - Lookfar (config.lookfar, module active): opens Lookfar's Travel Check; the GM reads the
- *    roll back from the chat (lookfar.mjs).
- */
 import { loc } from "./constants.mjs";
 import { travelDie, travelOutcome } from "./rules.mjs";
 import { getBoard } from "./store.mjs";
@@ -14,7 +5,6 @@ import { endDayNow, gmTravelRoll, request } from "./engine.mjs";
 import { postTravelRoll } from "./chat.mjs";
 import { lookfarReady, openLookfarTravel, waitForDice } from "./lookfar.mjs";
 
-/** Should this user see a roll button for the board's pending day? */
 export function canRoll(board, user = game.user) {
   if ( !board?.travel?.pending ) return false;
   return user.isGM || board.config.rollBy === "players";
@@ -54,7 +44,6 @@ async function startLookfar(boardId, board) {
   if ( res?.ok ) openLookfarTravel(getBoard(boardId) ?? board);
 }
 
-/** A player's own roll: posted as the player, then checked and applied by the GM. */
 async function playerRoll(boardId, board) {
   const { day, threat } = board.travel.pending;
   const { baseDie, die } = travelDie(board.config, threat);

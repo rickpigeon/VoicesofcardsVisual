@@ -1,8 +1,3 @@
-/**
- * Rules engine. Every change to a board runs on a GM client: players send a query to the
- * active GM (request()), the GM validates, writes the world setting, and every client
- * animates the difference when the setting update arrives.
- */
 import { GM_ACTIONS, MODULE_ID, QUERY_NAME, clamp, loc, maxThreat } from "./constants.mjs";
 import { cellAt, cellThreat, isAdjacent, isPassable, revealAround, travelDie, travelOutcome } from "./rules.mjs";
 import { getActiveBoardId, getBoard, getOptions, getTerrainMap, mutateBoard } from "./store.mjs";
@@ -13,11 +8,6 @@ import {
 const fail = reason => ({ ok: false, reason, write: false });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-/* -------------------------------------------- */
-/*  Client side: ask the GM                      */
-/* -------------------------------------------- */
-
-/** Run an action on the GM. A GM runs it locally. Shows a warning when it is refused. */
 export async function request(action, data = {}) {
   const payload = { ...data, action, userId: game.user.id };
   let result;
@@ -40,7 +30,11 @@ export async function request(action, data = {}) {
   return result ?? { ok: false };
 }
 
-/** Query handler registered in CONFIG.queries. Only the GM answers. */
+export async function handleRemoteQuery(data = {}) {
+  if ( game.users.get(data.userId)?.isGM ) return fail("noUser");
+  return handleQuery(data);
+}
+
 export async function handleQuery(data = {}) {
   if ( !game.user.isGM ) return fail("notGM");
   const user = game.users.get(data.userId);
@@ -54,7 +48,7 @@ export async function handleQuery(data = {}) {
         return strip(await walk(data.boardId, Number(data.x), Number(data.y), { gm: isGM }));
       }
       case "option": return strip(await runOption(data.boardId, String(data.optionId), user));
-      case "travelResult": return strip(await applyTravelResult(data.boardId, data, user));
+      case "travelResult": return strip(await applyTravelResult(data.boardId, { ...data, source: "atlas" }, user));
       case "lookfarStart": return strip(await markLookfar(data.boardId, user));
       case "veteran": return strip(await setVeteran(data.boardId, data.on === true, user));
       default: return fail("unknownAction");
@@ -69,24 +63,17 @@ function strip(result) {
   return { ok: !!result?.ok, reason: result?.reason ?? null };
 }
 
-/* -------------------------------------------- */
-/*  Movement                                     */
-/* -------------------------------------------- */
-
-/** One step of the group to an adjacent card, with all travel bookkeeping. */
 export async function walk(boardId, x, y, { gm = false } = {}) {
   const terrains = getTerrainMap();
   const effects = [];
   const result = await mutateBoard(boardId, async board => {
     if ( !board.party ) return fail("noParty");
     if ( board.travel.locked && !gm ) return fail("locked");
-    // A day that ended without its Travel Roll has to be rolled before the group goes on.
     if ( board.travel.pending && !gm && board.config.rollBy !== "auto" ) return fail("rollPending");
     const target = cellAt(board, x, y);
     if ( !target ) return fail("noCard");
     if ( !isAdjacent(board, board.party, { x, y }) ) return fail("notAdjacent");
     if ( !isPassable(target, terrains) ) {
-      // Walking into a hidden obstacle turns it face up, so everyone sees why.
       if ( !target.revealed ) {
         target.revealed = true;
         return { ok: false, reason: "impassable" };
@@ -108,7 +95,6 @@ export async function walk(boardId, x, y, { gm = false } = {}) {
   return result;
 }
 
-/** GM places the group anywhere (no travel day is spent). */
 export async function placeParty(boardId, x, y) {
   return mutateBoard(boardId, board => {
     const cell = cellAt(board, x, y);
@@ -128,7 +114,6 @@ async function countStep(board, terrains, effects, threat) {
   if ( t.steps >= Math.max(1, Number(board.config.movesPerDay) || 1) ) await endDay(board, terrains, effects);
 }
 
-/** Close the current travel day: roll (or flag the roll for the GM) and start the next one. */
 async function endDay(board, terrains, effects, { manual = false, defer = false } = {}) {
   const t = board.travel;
   const here = board.party ? cellAt(board, board.party.x, board.party.y) : null;
@@ -138,7 +123,6 @@ async function endDay(board, terrains, effects, { manual = false, defer = false 
     t.pending = null;
   }
   else {
-    // The GM or a player rolls it (from the status line or through Lookfar).
     t.pending = { threat, day: t.day };
     t.awaitLookfar = null;
     effects.push({ type: "dayEnd", day: t.day, threat, die: travelDie(board.config, threat).die });
@@ -148,10 +132,6 @@ async function endDay(board, terrains, effects, { manual = false, defer = false 
   t.dayThreat = here ? cellThreat(here, terrains) : null;
 }
 
-/* -------------------------------------------- */
-/*  Travel Roll (Livro Básico p. 106-109)        */
-/* -------------------------------------------- */
-
 async function rollTravel(board, threat, day, { reroll = false, die = null } = {}) {
   const dice = travelDie(board.config, threat);
   const useDie = die ?? dice.die;
@@ -159,7 +139,6 @@ async function rollTravel(board, threat, day, { reroll = false, die = null } = {
   return { ...resolveTravel(board, { day, threat, baseDie: dice.baseDie, die: useDie, total: roll.total, reroll }), roll };
 }
 
-/** Record a Travel Roll result on the board (last result, danger lock). */
 function resolveTravel(board, { day, threat, baseDie, die, total, reroll = false, variant = false, by = null, source = "atlas" }) {
   const { outcome, discoveryMax } = travelOutcome(board.config, total, { variant });
   const last = { day, threat, baseDie, die, total, outcome, discoveryMax, reroll, by, source };
@@ -172,10 +151,6 @@ function resolveTravel(board, { day, threat, baseDie, die, total, reroll = false
   return last;
 }
 
-/**
- * A Travel Roll made on another client: by a player (the roll message is already in the chat)
- * or through Lookfar. The GM checks it belongs to the pending day and uses the right die.
- */
 export async function applyTravelResult(boardId, data, user) {
   const terrains = getTerrainMap();
   const effects = [];
@@ -187,7 +162,6 @@ export async function applyTravelResult(boardId, data, user) {
     if ( !user.isGM && source === "atlas" && board.config.rollBy !== "players" ) return fail("gmRolls");
     const dice = travelDie(board.config, t.pending.threat);
     const die = Math.round(Number(data.die));
-    // Lookfar lets the roller change the threat in its dialog; our own rolls must match.
     if ( source === "atlas" && die !== dice.die ) return fail("badDie");
     const total = Math.round(Number(data.total));
     if ( !Number.isFinite(total) || total < 1 || total > die ) return fail("badDie");
@@ -204,7 +178,6 @@ export async function applyTravelResult(boardId, data, user) {
   return result;
 }
 
-/** Someone opened Lookfar's Travel Check for the pending day: accept that user's next roll. */
 export async function markLookfar(boardId, user) {
   return mutateBoard(boardId, board => {
     const t = board.travel;
@@ -215,12 +188,6 @@ export async function markLookfar(boardId, user) {
   });
 }
 
-/**
- * Mark (or unmark) that someone in the group has Viajante Experiente (LB p. 177). The effect is
- * the same however many characters have it, so it is one mark for the group. `on` is the wanted
- * state, not a toggle: two players clicking at once give one change, not two.
- * A pending day's die follows the mark, so it can still be marked before that day is rolled.
- */
 export async function setVeteran(boardId, on, user) {
   const effects = [];
   const result = await mutateBoard(boardId, board => {
@@ -235,7 +202,6 @@ export async function setVeteran(boardId, on, user) {
   return result;
 }
 
-/** GM: close the current day now without rolling, so it can be rolled by hand or through Lookfar. */
 export async function endDayNow(boardId) {
   const terrains = getTerrainMap();
   const effects = [];
@@ -248,7 +214,6 @@ export async function endDayNow(boardId) {
   return result;
 }
 
-/** GM button: roll the pending day, or end the current day now and roll it. */
 export async function gmTravelRoll(boardId) {
   const terrains = getTerrainMap();
   const effects = [];
@@ -265,7 +230,6 @@ export async function gmTravelRoll(boardId) {
   return result;
 }
 
-/** Roll the last Travel Roll again and keep the new result (Cartografia, Atlas Natural p. 130). */
 export async function rerollTravel(boardId) {
   const terrains = getTerrainMap();
   const effects = [];
@@ -279,7 +243,6 @@ export async function rerollTravel(boardId) {
   return result;
 }
 
-/** Reveal cards around the group, optionally spending one card of the travel day. */
 export async function revealAroundParty(boardId, radius, { step = false } = {}) {
   const terrains = getTerrainMap();
   const effects = [];
@@ -293,7 +256,6 @@ export async function revealAroundParty(boardId, radius, { step = false } = {}) 
   return result;
 }
 
-/** Hand cards that need the GM: Travel Roll, reroll, reveal, or anything that spends a step. */
 export async function runOption(boardId, optionId, user) {
   const option = getOptions().find(o => o.id === optionId);
   if ( !option || !option.enabled ) return fail("noOption");
@@ -321,11 +283,6 @@ export function needsGM(option) {
   return GM_ACTIONS.has(option.action) || !!option.step;
 }
 
-/* -------------------------------------------- */
-/*  GM board edits                               */
-/* -------------------------------------------- */
-
-/** Apply cell patches: [{i, data}] merges data into the card; data === null removes the card. */
 export function patchCells(boardId, patches) {
   return mutateBoard(boardId, board => {
     for ( const { i, data } of patches ) {
@@ -365,10 +322,6 @@ export function resetTravel(boardId) {
   });
 }
 
-/* -------------------------------------------- */
-/*  Effects (chat) after the write               */
-/* -------------------------------------------- */
-
 async function runEffects(boardId, effects, terrains) {
   if ( !effects.length ) return;
   const board = getBoard(boardId);
@@ -380,11 +333,10 @@ async function runEffects(boardId, effects, terrains) {
       else if ( e.type === "veteran" ) await postVeteranChange(board, e);
       else if ( e.type === "travel" ) {
         if ( !e.posted ) {
-          await wait(650); // let the cards finish turning first
+          await wait(650);
           await postTravelRoll(board, e.r);
         }
         if ( e.r.outcome === "danger" ) await postDangerReminder(board);
-        // Lookfar already generated the danger or discovery.
         if ( e.source !== "lookfar" ) await drawOutcomeTable(board, e.r.outcome);
       }
     } catch(err) {

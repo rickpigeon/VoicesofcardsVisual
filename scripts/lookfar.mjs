@@ -1,16 +1,3 @@
-/**
- * Optional bridge to the Lookfar GM Toolkit (github.com/slave2midna/lookfar, MIT).
- *
- * Lookfar has no public API. This bridge only uses what it exposes to every module, checked
- * against its source (2026-05):
- *  - the hook "lookfarShowTravelCheckDialog", which opens its Travel Check dialog;
- *  - the values the dialog restores from localStorage ("lookfar-treasureHunterLevel",
- *    "lookfar-wellTraveled"), filled here from the board's Andarilho settings;
- *  - the dialog's radio inputs name="travelCheck" (value d6...d20), to preselect the day's threat;
- *  - its roll message (speaker alias "Travel Roll" / "Rolagem de Viagem"), which the GM reads
- *    back as the pending day's Travel Roll.
- * If Lookfar is missing or changes any of this, the board keeps using its own roll.
- */
 import { THREAT_DIE } from "./constants.mjs";
 import { getBoard, getBoards } from "./store.mjs";
 import { applyTravelResult } from "./engine.mjs";
@@ -26,7 +13,6 @@ export function lookfarActive() {
   return !!game.modules.get(ID)?.active;
 }
 
-/** Active and listening to its Travel Check hook. */
 export function lookfarReady() {
   if ( !lookfarActive() ) return false;
   const events = Hooks.events;
@@ -40,7 +26,6 @@ function aliases() {
   return set;
 }
 
-/** Open Lookfar's Travel Check prefilled for the board's pending day. */
 export function openLookfarTravel(board) {
   const threat = board.travel.pending?.threat;
   const die = `d${THREAT_DIE[threat] ?? 8}`;
@@ -50,7 +35,6 @@ export function openLookfarTravel(board) {
   } catch ( err ) {
     console.warn("card-atlas | could not prefill Lookfar", err);
   }
-  // Lookfar's own dice reduction applies "Well-Traveled" on top of the threat chosen here.
   const hookId = Hooks.on("renderDialogV2", app => {
     const form = app.element?.querySelector?.("#lookfar-travel-check");
     if ( !form ) return;
@@ -62,7 +46,6 @@ export function openLookfarTravel(board) {
   Hooks.call(HOOK);
 }
 
-/** Active GM: a roll message from Lookfar's Travel Check becomes the awaited day's roll. */
 export function watchLookfarRolls() {
   Hooks.on("createChatMessage", (message, options, userId) => {
     if ( !game.user.isActiveGM || !lookfarActive() ) return;
@@ -91,7 +74,6 @@ async function capture(message, userId) {
   }, game.users.get(userId) ?? game.user);
 }
 
-/** With Dice So Nice, wait until the dice land (at most 10 s) before showing the result. */
 export function waitForDice(messageId) {
   if ( !game.dice3d || !messageId ) return Promise.resolve();
   return new Promise(resolve => {

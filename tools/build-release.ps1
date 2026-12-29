@@ -1,6 +1,4 @@
 param([string]$Src, [string]$OutDir, [string]$Tag)
-# Builds what the GitHub workflow would attach to a release:
-#   module.json (download = this tag's zip) and module.zip (files at the zip root).
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path $Src).Path.TrimEnd('\')

@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Atlas de Cartas / Card Atlas
-   ========================================================================== */
-
 .card-atlas-window {
   --ca-w: 100px;
   --ca-h: 140px;
@@ -19,6 +15,7 @@
   --ca-danger: #e0604a;
   --ca-discovery: #6cc7a1;
   --ca-calm: #b9c3cf;
+  font-variant-numeric: tabular-nums;
 }
 
 .card-atlas-window .window-content {
@@ -36,7 +33,6 @@
   font-family: var(--font-body, "Signika", sans-serif);
 }
 
-/* ---------- toolbar (GM) ---------- */
 .card-atlas-window .ca-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -73,9 +69,10 @@
 .card-atlas-window .ca-zoom button:hover,
 .card-atlas-window .ca-side button:hover,
 .card-atlas-window .ca-empty button:hover { border-color: var(--ca-gold-dim); color: #fff; }
-.card-atlas-window .ca-toolbar button:focus-visible,
-.card-atlas-window .ca-zoom button:focus-visible,
-.card-atlas-window .ca-hcard:focus-visible { outline: 2px solid var(--ca-gold); outline-offset: 2px; }
+.card-atlas-window :is(button, select, input, textarea):focus-visible,
+.card-atlas-new :is(button, select, input):focus-visible { outline: 2px solid var(--ca-gold); outline-offset: 2px; }
+.card-atlas-window .ca-viewport:focus-visible { outline: 2px solid var(--ca-gold); outline-offset: -3px; }
+.card-atlas-window .ca-palette-row :focus-visible { outline-offset: -2px; }
 .card-atlas-window .ca-toolbar button.is-on {
   background: linear-gradient(#5b4722, #3d3018);
   border-color: var(--ca-gold);
@@ -85,15 +82,14 @@
 .card-atlas-window .ca-toolbar .ca-show { padding: 0 10px; }
 .card-atlas-window .ca-board-select {
   height: 32px;
-  min-width: 160px;
-  max-width: 240px;
+  min-width: 190px;
+  max-width: 260px;
   background: var(--ca-panel-2);
   color: var(--ca-ink);
   border: 1px solid var(--ca-line);
   border-radius: 6px;
 }
 
-/* ---------- terrain palette ---------- */
 .card-atlas-window .ca-palette {
   display: flex;
   flex-direction: column;
@@ -104,7 +100,6 @@
 }
 .card-atlas-window .ca-palette-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
 .card-atlas-window .ca-palette-mana { padding-top: 4px; border-top: 1px dashed var(--ca-line); }
-/* group of terrains shown in the palette (1.3.0: more than a hundred terrains) */
 .card-atlas-window .ca-palette-group {
   flex: 0 0 auto;
   align-self: center;
@@ -125,9 +120,7 @@
   gap: 5px;
   padding-right: 4px;
   color: var(--ca-ink-dim);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12px;
 }
 .card-atlas-window .ca-palette-label i { color: #c9a8ff; }
 .card-atlas-window .ca-swatch.ca-swatch-mana {
@@ -171,9 +164,7 @@
 }
 .card-atlas-window .is-eraser .ca-swatch { background: repeating-linear-gradient(45deg, #2a2622 0 6px, #34302a 6px 12px); box-shadow: 0 0 0 1px var(--ca-line); }
 
-/* ---------- layout ---------- */
 .card-atlas-window .ca-main { flex: 1; display: flex; min-height: 0; }
-/* clip (not hidden): focusing a hand card must never scroll the table */
 .card-atlas-window .ca-table { position: relative; flex: 1; min-width: 0; overflow: clip; }
 .card-atlas-window .ca-side {
   width: 290px;
@@ -211,12 +202,10 @@
 .card-atlas-window .ca-side-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .card-atlas-window .ca-muted { color: var(--ca-ink-dim); }
 
-/* ---------- table / viewport ---------- */
 .card-atlas-window .ca-viewport {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  outline: none;
   cursor: grab;
   touch-action: none;
   background:
@@ -245,7 +234,6 @@
   transform-origin: 50% 50%;
 }
 
-/* ---------- cards ---------- */
 .card-atlas-window .ca-cell { position: relative; width: var(--ca-w); height: var(--ca-h); }
 .card-atlas-window .ca-card {
   position: absolute;
@@ -257,7 +245,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 0.72s cubic-bezier(0.3, 0.75, 0.35, 1.15);
+  transition: transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--ca-delay, 0ms);
 }
 .card-atlas-window .ca-cell.show-front .ca-card__inner { transform: rotateY(180deg); }
@@ -308,7 +296,6 @@
 }
 .card-atlas-window .ca-banner[hidden] { display: none; }
 
-/* lift while turning */
 .card-atlas-window .ca-cell.is-flipping .ca-card {
   animation: ca-lift 0.72s cubic-bezier(0.3, 0.7, 0.3, 1) both;
   animation-delay: var(--ca-delay, 0ms);
@@ -320,7 +307,6 @@
   100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0)); }
 }
 
-/* GM sees hidden cards through a veil, which fades when the card is revealed */
 .card-atlas-window .ca-face--front::after {
   content: "";
   position: absolute;
@@ -342,7 +328,6 @@
   outline-offset: -2px;
 }
 
-/* walkable neighbours */
 .card-atlas-window .ca-cell.is-target { cursor: pointer; }
 .card-atlas-window .ca-cell.is-target .ca-card::after {
   content: "";
@@ -372,7 +357,6 @@
   pointer-events: none;
 }
 
-/* trail of visited cards */
 .card-atlas-window .ca-trail { display: none; }
 .card-atlas-window .ca-cell.is-visited:not(.is-party) .ca-trail {
   display: block;
@@ -389,7 +373,6 @@
   z-index: 2;
 }
 
-/* corner marks */
 .card-atlas-window .ca-marks {
   position: absolute;
   top: 6px;
@@ -419,7 +402,6 @@
 .card-atlas-window .ca-mark--note { color: #f0d270; }
 .card-atlas-window .ca-mark--text { color: #e8c39a; }
 
-/* ---------- the group's token ---------- */
 .card-atlas-window .ca-pawn {
   position: absolute;
   top: 0;
@@ -441,7 +423,6 @@
   border-radius: 50%;
   background: radial-gradient(rgba(0, 0, 0, 0.55), transparent 70%);
 }
-/* Size (--ca-pawn-scale), ring colour (--ca-pawn-ring) and "no frame" come from the board config. */
 .card-atlas-window .ca-pawn__token,
 .card-atlas-editor .ca-token-preview .ca-pawn__token {
   position: absolute;
@@ -513,7 +494,6 @@
   100% { transform: translateY(0) scale(1); }
 }
 
-/* ---------- ping ---------- */
 .card-atlas-window .ca-ping {
   position: absolute;
   left: 50%;
@@ -527,13 +507,13 @@
   z-index: 8;
   animation: ca-ping 1.5s ease-out forwards;
 }
+@keyframes ca-ping-still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ca-ping {
   0% { transform: scale(0.4); opacity: 1; }
   70% { opacity: 0.9; }
   100% { transform: scale(7); opacity: 0; }
 }
 
-/* ---------- overlays: status, zoom, empty ---------- */
 .card-atlas-window .ca-status {
   position: absolute;
   top: 10px;
@@ -565,7 +545,6 @@
 .card-atlas-window .ca-chip.ca-locked { background: rgba(110, 30, 20, 0.85); border-color: var(--ca-danger); }
 .card-atlas-window .ca-chip.ca-locked i { color: #ffc2b5; }
 .card-atlas-window .ca-chip.ca-pending { border-color: var(--ca-gold); animation: ca-pulse 1.4s ease-in-out infinite; }
-/* The roll button lives in the status line, which ignores the mouse; the button does not. */
 .card-atlas-window button.ca-chip.ca-roll {
   pointer-events: auto;
   height: auto;
@@ -583,11 +562,9 @@
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.03em;
 }
-/* Viajante Experiente: a toggle in the status line (a plain chip for players who may not mark it). */
 .card-atlas-window .ca-chip.ca-veteran { pointer-events: auto; }
 .card-atlas-window button.ca-chip.ca-veteran {
   height: auto;
@@ -635,7 +612,6 @@
 .card-atlas-window .ca-empty[hidden] { display: none; }
 @keyframes ca-pulse { 50% { box-shadow: 0 0 0 4px rgba(216, 178, 94, 0.25); } }
 
-/* ---------- the hand ---------- */
 .card-atlas-window .ca-hand-wrap {
   position: absolute;
   left: 50%;
@@ -709,7 +685,7 @@
   border-radius: 4px;
   background: #3a2a17;
   color: #f7e6bd;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
@@ -741,9 +717,9 @@
   -webkit-box-orient: vertical;
 }
 
-/* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .card-atlas-window .ca-card__inner { transition-duration: 0.01ms; }
+  .card-atlas-window .ca-card__inner { transition: none; }
+  .card-atlas-window .ca-ping { animation-name: ca-ping-still; }
   .card-atlas-window .ca-cell.is-flipping .ca-card,
   .card-atlas-window .ca-pawn__token,
   .card-atlas-window .ca-cell.is-target .ca-card::after,
@@ -752,6 +728,8 @@
   .card-atlas-window .ca-mana__p,
   .card-atlas-window .ca-mana__aura,
   .card-atlas-window .ca-mana__veil,
+  .card-atlas-window .ca-mana__icon,
+  .card-atlas-window .ca-pawn.is-hopping .ca-pawn__token,
   .card-atlas-window .ca-toolbar button.is-pulse { animation: none; }
   .card-atlas-window .ca-mana__p { display: none; }
   .card-atlas-window .ca-pawn,
@@ -760,9 +738,6 @@
 .card-atlas-window .ca-table.no-anim .ca-card__inner,
 .card-atlas-window .ca-table.no-anim .ca-pawn { transition: none; }
 
-/* ==========================================================================
-   Chat cards
-   ========================================================================== */
 .card-atlas-chat header {
   display: flex;
   align-items: center;
@@ -790,17 +765,14 @@
 .card-atlas-chat.is-danger .ca-outcome { color: #c4412c; }
 .card-atlas-chat.is-discovery .ca-outcome { color: #2a8a63; }
 .card-atlas-chat .ca-hint { font-size: 0.9em; font-style: italic; }
-.card-atlas-chat .ca-choice { margin: 4px 0; padding: 4px 6px; border-left: 3px solid #c9a75a; background: rgba(201, 167, 90, 0.12); }
-.card-atlas-chat .ca-said { margin: 4px 0; padding: 2px 8px; border-left: 3px solid #8a8a8a; font-style: italic; }
+.card-atlas-chat .ca-choice { margin: 4px 0; padding: 4px 6px; border: 1px solid rgba(201, 167, 90, 0.55); border-radius: 4px; background: rgba(201, 167, 90, 0.12); }
+.card-atlas-chat .ca-said { margin: 4px 0; padding: 4px 8px; border: none; border-radius: 4px; background: rgba(120, 120, 120, 0.14); font-style: italic; }
 .card-atlas-chat .ca-rules summary { cursor: pointer; font-size: 0.9em; opacity: 0.8; }
 .card-atlas-chat footer { margin-top: 4px; font-size: 0.8em; opacity: 0.7; text-align: right; }
 .card-atlas-chat .ca-damage { width: 100%; margin: 4px 0; text-align: center; border-collapse: collapse; }
 .card-atlas-chat .ca-damage th,
 .card-atlas-chat .ca-damage td { padding: 1px 4px; border: 1px solid rgba(128, 128, 128, 0.35); }
 
-/* ==========================================================================
-   Dialogs and editors
-   ========================================================================== */
 .card-atlas-dialog .ca-dialog-desc { margin-bottom: 8px; font-size: 0.95em; }
 .card-atlas-dialog .ca-dialog-desc p { margin: 0 0 4px; }
 .card-atlas-dialog .ca-dialog-choices { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
@@ -855,9 +827,6 @@
 .card-atlas-editor .ca-icon-btn { flex: 0 0 30px; width: 30px; height: 28px; padding: 0; }
 .card-atlas-editor .form-footer { margin-top: 8px; }
 
-/* ==========================================================================
-   New map window
-   ========================================================================== */
 .card-atlas-new {
   --ca-gold: #d8b25e;
   --ca-gold-dim: #9c7d3c;
@@ -910,7 +879,7 @@
 .card-atlas-new .ca-new-fields { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .card-atlas-new .ca-new-fields [hidden] { display: none; }
 .card-atlas-new .ca-new-field { display: flex; flex-direction: column; gap: 4px; }
-.card-atlas-new .ca-new-field label { font-size: 12px; color: var(--ca-ink-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.card-atlas-new .ca-new-field label { font-size: 12px; color: var(--ca-ink-dim); }
 .card-atlas-new input[type="text"],
 .card-atlas-new input[type="number"],
 .card-atlas-new select {
@@ -925,11 +894,12 @@
   color: var(--ca-ink);
   font-size: 14px;
 }
-.card-atlas-new input:focus, .card-atlas-new select:focus { outline: none; border-color: var(--ca-gold); }
+.card-atlas-new input:focus, .card-atlas-new select:focus { border-color: var(--ca-gold); }
 .card-atlas-new .ca-new-dims { display: flex; gap: 10px; }
 .card-atlas-new .ca-new-dims[hidden] { display: none; }
 .card-atlas-new .ca-new-dims .ca-new-field { flex: 1; }
 .card-atlas-new .ca-new-seed { display: flex; gap: 6px; }
+.card-atlas-new .ca-new-seed button { flex: 0 0 auto; width: auto; }
 .card-atlas-new .ca-new-seed input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.08em; }
 .card-atlas-new .ca-new-desc { margin: -4px 0 0; font-size: 13px; line-height: 1.4; color: var(--ca-ink); }
 .card-atlas-new .ca-new-hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ca-ink-dim); }
@@ -972,10 +942,6 @@
   .card-atlas-new .ca-new-preview { flex-basis: auto; width: 100%; }
 }
 
-/* ==========================================================================
-   Latent mana (cell.mana): aura and particles in the colour of the element.
-   Only transform and opacity are animated. Reduced motion keeps the static glow.
-   ========================================================================== */
 .card-atlas-window .ca-mana {
   position: absolute;
   inset: 0;
@@ -1029,7 +995,6 @@
   color: var(--ca-mana);
   font-size: 10px;
 }
-/* Mana the players cannot see: dashed ring and a dimmer glow, for the GM only. */
 .card-atlas-window .ca-mana.is-gm-only .ca-mana__aura { border-style: dashed; opacity: 0.55; }
 .card-atlas-window .ca-mana.is-gm-only .ca-mana__icon { box-shadow: 0 0 0 1.5px var(--ca-mana); opacity: 0.8; }
 
@@ -1070,15 +1035,12 @@
   0%, 100% { opacity: 0.7; } 20% { opacity: 1; } 35% { opacity: 0.6; } 55% { opacity: 0.95; } 75% { opacity: 0.65; }
 }
 
-/* fire: embers rising from the bottom, flickering aura */
 .card-atlas-window .ca-mana--fire .ca-mana__p { width: 4px; height: 4px; top: auto; bottom: 6%; background: #ffd27a; animation-duration: 2.2s; }
 .card-atlas-window .ca-mana--fire .ca-mana__aura { animation: ca-mana-flicker 1.3s steps(6) infinite; }
 
-/* ice: snow drifting down, frost on the edges */
 .card-atlas-window .ca-mana--ice .ca-mana__p { width: 5px; height: 5px; top: 6%; background: #f2fdff; animation-name: ca-mana-fall; animation-duration: 4.2s; }
 .card-atlas-window .ca-mana--ice .ca-mana__veil { background: none; box-shadow: inset 0 0 18px 4px color-mix(in srgb, var(--ca-mana) 70%, transparent); }
 
-/* bolt: sparks flashing at scattered spots */
 .card-atlas-window .ca-mana--bolt .ca-mana__p {
   width: 2px; height: 16px; border-radius: 1px; background: #fffbe0;
   animation-name: ca-mana-flash; animation-duration: 1.9s; animation-timing-function: steps(1);
@@ -1087,18 +1049,15 @@
 .card-atlas-window .ca-mana--bolt .ca-mana__p:nth-child(odd) { --r: -25deg; }
 .card-atlas-window .ca-mana--bolt .ca-mana__veil { animation: ca-mana-flicker 0.9s steps(4) infinite; }
 
-/* air: gusts crossing the card */
 .card-atlas-window .ca-mana--air .ca-mana__p {
   width: 26px; height: 9px; border-radius: 50%; background: none;
   border-top: 2px solid #effff7; box-shadow: none; filter: drop-shadow(0 0 3px var(--ca-mana));
   animation-name: ca-mana-drift; animation-duration: 3s; animation-timing-function: ease-in-out;
 }
 
-/* earth: pebbles rising slowly and turning */
 .card-atlas-window .ca-mana--earth .ca-mana__p { width: 5px; height: 5px; border-radius: 1px; top: auto; bottom: 8%; background: #f0c77a; animation-duration: 3.8s; }
 .card-atlas-window .ca-mana--earth .ca-mana__veil { background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--ca-mana) 55%, transparent), transparent 65%); }
 
-/* light: turning rays and twinkling stars */
 .card-atlas-window .ca-mana--light .ca-mana__p {
   width: 7px; height: 7px; border-radius: 1px; background: #fffef0;
   animation-name: ca-mana-twinkle; animation-duration: 2.4s; animation-timing-function: ease-in-out;
@@ -1116,7 +1075,6 @@
   animation: ca-mana-spin 14s linear infinite;
 }
 
-/* dark: violet smoke and a dark vignette */
 .card-atlas-window .ca-mana--dark .ca-mana__p {
   width: 14px; height: 14px; top: auto; bottom: 10%;
   background: radial-gradient(circle, rgba(70, 20, 110, 0.9), rgba(20, 6, 34, 0) 70%); box-shadow: none;
@@ -1124,14 +1082,12 @@
 }
 .card-atlas-window .ca-mana--dark .ca-mana__veil { background: none; mix-blend-mode: normal; box-shadow: inset 0 0 26px 8px rgba(18, 4, 32, 0.85); }
 
-/* poison: bubbles rising */
 .card-atlas-window .ca-mana--poison .ca-mana__p {
   width: 7px; height: 7px; top: auto; bottom: 6%; background: none;
   border: 1.5px solid #ffc7e0; box-shadow: 0 0 5px color-mix(in srgb, var(--ca-mana) 80%, transparent);
   animation-duration: 3s;
 }
 
-/* Board settings: latent mana messages */
 .card-atlas-editor .ca-mana-general textarea { width: 100%; min-height: 48px; resize: vertical; }
 .card-atlas-editor .ca-mana-elements { margin-top: 4px; }
 .card-atlas-editor .ca-mana-elements > summary { cursor: pointer; font-weight: 600; margin: 2px 0 6px; }
@@ -1143,9 +1099,6 @@
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
 }
 
-/* ==========================================================================
-   Board settings: group token
-   ========================================================================== */
 .card-atlas-editor .ca-token-layout { display: flex; gap: 12px; align-items: stretch; margin-bottom: 8px; }
 .card-atlas-editor .ca-token-gallery { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
 .card-atlas-editor .ca-token-choice {
@@ -1206,26 +1159,19 @@
 .card-atlas-editor .ca-actor-drop.is-over { background: rgba(201, 167, 90, 0.2); opacity: 1; }
 .card-atlas-editor .ca-scale-value { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ==========================================================================
-   New map window: group start
-   ========================================================================== */
 .card-atlas-new .ca-new-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .card-atlas-new .ca-new-check[hidden] { display: none; }
 .card-atlas-new .ca-new-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ca-gold); }
 .card-atlas-new .ca-new-start-hint { color: #e9d6a5; }
 .card-atlas-new .ca-new-preview canvas.is-pickable { cursor: crosshair; }
 
-/* ==========================================================================
-   Chat: latent mana, day end for players
-   ========================================================================== */
 .card-atlas-chat .ca-mana-line {
   margin-top: 6px;
   padding: 4px 8px;
-  border-left: 3px solid var(--ca-mana);
+  border: 1px solid color-mix(in srgb, var(--ca-mana) 65%, transparent);
   border-radius: 4px;
   background: color-mix(in srgb, var(--ca-mana) 18%, transparent);
   font-weight: 600;
 }
 .card-atlas-chat .ca-mana-line i { color: color-mix(in srgb, var(--ca-mana) 70%, black); }
-.card-atlas-chat.ca-dayend { border-left: 3px solid #c9a75a; padding-left: 6px; }
-.card-atlas-chat.ca-veteran { border-left: 3px solid #c9a75a; padding-left: 6px; }
+.card-atlas-chat:is(.ca-dayend, .ca-veteran) { padding: 6px 8px; border: 1px solid rgba(201, 167, 90, 0.55); border-radius: 6px; background: rgba(201, 167, 90, 0.1); }

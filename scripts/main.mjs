@@ -1,9 +1,6 @@
-/**
- * Atlas de Cartas / Card Atlas: entry point.
- */
 import { MODULE_ID, QUERY_NAME, SOCKET_NAME, loc } from "./constants.mjs";
 import { getActiveBoardId, offerNewTerrains, registerSettings } from "./store.mjs";
-import { handleQuery } from "./engine.mjs";
+import { handleRemoteQuery } from "./engine.mjs";
 import { BoardApp } from "./board-app.mjs";
 import { watchUncaught } from "./errors.mjs";
 import { startLanguage } from "./i18n.mjs";
@@ -17,8 +14,7 @@ Hooks.once("init", () => {
   registerSettings();
   startLanguage();
   watchLookfarRolls();
-  // Players ask the active GM to move the group or play a hand card.
-  CONFIG.queries[QUERY_NAME] = handleQuery;
+  CONFIG.queries[QUERY_NAME] = handleRemoteQuery;
 
   game.keybindings.register(MODULE_ID, "open", {
     name: "CARDATLAS.Keybinding.open",
@@ -30,9 +26,7 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   game.socket?.on(SOCKET_NAME, onSocket);
   const module = game.modules.get(MODULE_ID);
-  // api.rollTravel(boardId): the same as the "Rolar" button (for macros).
   if ( module ) module.api = { open: openBoard, BoardApp, rollTravel: rollTravelNow };
-  // New built-in terrains reach worlds that saved their own library (once, by the active GM).
   if ( game.users.activeGM?.isSelf ) {
     offerNewTerrains().then(n => {
       if ( n ) ui.notifications.info(loc("Notify.newTerrains", { count: n }));
@@ -40,7 +34,6 @@ Hooks.once("ready", () => {
   }
 });
 
-/** Every client re-syncs its window when the stored data changes. */
 function onSettingChanged(setting) {
   if ( WATCHED.has(setting?.key) ) BoardApp.refreshAll();
 }
@@ -54,7 +47,7 @@ Hooks.on("getSceneControlButtons", controls => {
   tokens.tools.cardAtlas = {
     name: "cardAtlas",
     title: "CARDATLAS.Title",
-    icon: "fa-solid fa-map",
+    icon: "ca-ic ca-ic-map",
     order: Object.keys(tokens.tools).length,
     button: true,
     visible: true,

@@ -1,8 +1,3 @@
-/**
- * Default content: terrain library, travel options (the players' hand) and the sample map.
- * Names and texts are i18n keys, resolved at display time, so they follow the user's language
- * until the GM edits them.
- */
 import { PATH } from "./constants.mjs";
 import { PLACES } from "./places.mjs";
 import { defaultConfig, defaultTravel, revealAround } from "./rules.mjs";
@@ -24,10 +19,6 @@ function terrain(id, threat, extra = {}) {
   };
 }
 
-/**
- * Example areas from the threat table (Livro Básico p. 107) plus points of interest, then the
- * places of 1.3.0 (cities, natural wonders, dungeons, magic, machines, social places, journey).
- */
 export function defaultTerrains() {
   return [...basicTerrains(), ...PLACES.map(p => terrain(p.id, p.threat, { color: p.color, banner: p.banner, passable: p.passable, group: p.group }))];
 }
@@ -81,7 +72,6 @@ function choice(optionId, key, cost = "") {
   return { label: `${K}Opt.${optionId}.${key}`, cost, text: `${K}Opt.${optionId}.${key}Text` };
 }
 
-/** The players' hand of travel options. */
 export function defaultOptions() {
   return [
     option("rest", {
@@ -154,11 +144,6 @@ export function defaultOptions() {
   ];
 }
 
-/**
- * Sample map, 16 x 10. Legend:
- * v village, c city, k camp, r road, p plains, w woods, h hills, R river, f forest, m mountain,
- * s sea, S swamp, d desert, t tundra, j jungle, V volcano, u ruins, D dungeon, T treasure, . no card
- */
 const SAMPLE_LEGEND = {
   v: "village", c: "city", k: "camp", r: "road", p: "plains", w: "woods", h: "hills", R: "river",
   f: "forest", m: "mountain", s: "sea", S: "swamp", d: "desert", t: "tundra", j: "jungle",

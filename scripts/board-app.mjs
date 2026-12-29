@@ -1,10 +1,6 @@
-/**
- * The board window. One instance per client. The GM sees the editing tools, everybody sees
- * the table, the status line and the hand of travel options.
- */
 import {
   ELEMENTS, ELEMENT_KEYS, MODULE_ID, PATH, SOCKET_NAME, THREAT_DIE, THREAT_KEYS, confirmButtons, elementLabel, esc, loc,
-  manaMessage, terrainOptions, threatLabel, txt
+  manaMessage, terrainOptions, threatLabel, txt, iconClass, labelButtons
 } from "./constants.mjs";
 import { GROUPS, groupOf } from "./places.mjs";
 import { BoardView } from "./board-view.mjs";
@@ -39,9 +35,8 @@ export class BoardApp extends ApplicationV2 {
     id: "card-atlas-board",
     classes: ["card-atlas-window"],
     tag: "div",
-    window: { title: "CARDATLAS.Title", icon: "fa-solid fa-map", resizable: true },
+    window: { title: "CARDATLAS.Title", icon: "ca-ic ca-ic-map", resizable: true },
     position: { width: 1180, height: 800 },
-    // Every handler reports its errors on screen (see errors.mjs).
     actions: guardActions({
       tool: BoardApp.#onTool,
       brush: BoardApp.#onBrush,
@@ -71,7 +66,6 @@ export class BoardApp extends ApplicationV2 {
     })
   };
 
-  /** Open (or bring forward) the window. */
   static open(boardId) {
     const existing = foundry.applications.instances.get("card-atlas-board");
     if ( existing ) {
@@ -92,7 +86,6 @@ export class BoardApp extends ApplicationV2 {
     return app;
   }
 
-  /** Called by the setting hooks on every client. */
   static refreshAll() {
     const app = foundry.applications.instances.get("card-atlas-board");
     app?.sync();
@@ -107,10 +100,6 @@ export class BoardApp extends ApplicationV2 {
     return this.boardId;
   }
 
-  /* -------------------------------------------- */
-  /*  Rendering                                    */
-  /* -------------------------------------------- */
-
   async _renderHTML(context, options) {
     this._asGM = game.user.isGM;
     const root = document.createElement("div");
@@ -121,16 +110,17 @@ export class BoardApp extends ApplicationV2 {
         <section class="ca-table">
           <div class="ca-status"></div>
           <div class="ca-zoom">
-            <button type="button" data-action="zoomIn" data-tooltip="${esc(loc("View.zoomIn"))}"><i class="fa-solid fa-plus"></i></button>
-            <button type="button" data-action="zoomOut" data-tooltip="${esc(loc("View.zoomOut"))}"><i class="fa-solid fa-minus"></i></button>
-            <button type="button" data-action="center" data-tooltip="${esc(loc("View.center"))}"><i class="fa-solid fa-location-crosshairs"></i></button>
-            <button type="button" data-action="fit" data-tooltip="${esc(loc("View.fit"))}"><i class="fa-solid fa-expand"></i></button>
+            <button type="button" data-action="zoomIn" data-tooltip="${esc(loc("View.zoomIn"))}"><i class="ca-ic ca-ic-plus"></i></button>
+            <button type="button" data-action="zoomOut" data-tooltip="${esc(loc("View.zoomOut"))}"><i class="ca-ic ca-ic-minus"></i></button>
+            <button type="button" data-action="center" data-tooltip="${esc(loc("View.center"))}"><i class="ca-ic ca-ic-locate-fixed"></i></button>
+            <button type="button" data-action="fit" data-tooltip="${esc(loc("View.fit"))}"><i class="ca-ic ca-ic-expand"></i></button>
           </div>
           <div class="ca-empty" hidden></div>
-          <div class="ca-hand-wrap"><button type="button" class="ca-hand-toggle" data-action="toggleHand"></button><div class="ca-hand"></div></div>
+          <div class="ca-hand-wrap"><button type="button" class="ca-hand-toggle" aria-expanded="${this.handOpen}" data-action="toggleHand"></button><div class="ca-hand"></div></div>
         </section>
         ${game.user.isGM ? '<aside class="ca-side"></aside>' : ""}
       </div>`;
+    labelButtons(root);
     return root;
   }
 
@@ -141,7 +131,6 @@ export class BoardApp extends ApplicationV2 {
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.#bindActions();
-    // The palette shows one group of terrains at a time (there are more than a hundred).
     this.element.querySelector(".ca-palette")?.addEventListener("change", ev => {
       if ( !ev.target.matches(".ca-palette-group") ) return;
       this.paletteGroup = ev.target.value;
@@ -155,7 +144,6 @@ export class BoardApp extends ApplicationV2 {
       elements: ELEMENTS,
       onAction: (type, data) => this.#onViewAction(type, data)
     });
-    // The board viewport sits under the status line and the hand.
     table.prepend(table.querySelector(".ca-viewport"));
     this._sideFor = null;
     this._handKey = null;
@@ -165,12 +153,6 @@ export class BoardApp extends ApplicationV2 {
     this.view.focus();
   }
 
-  /**
-   * Run this window's `data-action` buttons from a capture listener on its own content.
-   * The handlers are the same ones declared in DEFAULT_OPTIONS.actions; stopping the event
-   * here means Foundry's frame listener never sees it, so each click runs exactly once and
-   * the buttons work even if the frame's action dispatch does not reach them.
-   */
   #bindActions() {
     const root = this.element.querySelector(".ca-app");
     if ( !root ) return;
@@ -191,10 +173,8 @@ export class BoardApp extends ApplicationV2 {
     this.view = null;
   }
 
-  /** Bring the whole window in line with the stored data. */
   sync({ animate = true } = {}) {
     if ( !this.view || !this.element ) return;
-    // A user promoted to (or demoted from) GM while the window is open gets the other layout.
     if ( this._asGM !== game.user.isGM ) { this.render(); return; }
     const id = this.currentId;
     const board = getBoard(id);
@@ -224,7 +204,7 @@ export class BoardApp extends ApplicationV2 {
     el.hidden = !!board;
     if ( board ) return;
     el.innerHTML = game.user.isGM
-      ? `<p>${esc(loc("Empty.gm"))}</p><button type="button" data-action="newBoard"><i class="fa-solid fa-plus"></i> ${esc(loc("Toolbar.new"))}</button>`
+      ? `<p>${esc(loc("Empty.gm"))}</p><button type="button" data-action="newBoard"><i class="ca-ic ca-ic-plus"></i> ${esc(loc("Toolbar.new"))}</button>`
       : `<p>${esc(loc("Empty.player"))}</p>`;
   }
 
@@ -234,42 +214,36 @@ export class BoardApp extends ApplicationV2 {
     const t = board.travel;
     const here = board.party ? cellAt(board, board.party.x, board.party.y) : null;
     const threat = t.dayThreat || (here ? cellThreat(here, terrains) : "low");
-    // With Viajante Experiente the day's die shows the step down too ("d10 → d8").
     const dayDice = travelDie(board.config, threat);
     const dayDie = dayDice.die === dayDice.baseDie ? `d${dayDice.die}` : `d${dayDice.baseDie} → d${dayDice.die}`;
     const parts = [
-      `<span class="ca-chip"><i class="fa-solid fa-sun"></i> ${esc(loc("Status.day", { day: t.day }))}</span>`,
-      `<span class="ca-chip"><i class="fa-solid fa-shoe-prints"></i> ${esc(loc("Status.steps", { n: t.steps, max: board.config.movesPerDay }))}</span>`,
-      `<span class="ca-chip ca-threat-${threat}"><i class="fa-solid fa-dice-d20"></i> ${esc(loc("Status.threat", { threat: threatLabel(threat), die: dayDie }))}</span>`
+      `<span class="ca-chip"><i class="ca-ic ca-ic-sun"></i> ${esc(loc("Status.day", { day: t.day }))}</span>`,
+      `<span class="ca-chip"><i class="ca-ic ca-ic-footprints"></i> ${esc(loc("Status.steps", { n: t.steps, max: board.config.movesPerDay }))}</span>`,
+      `<span class="ca-chip ca-threat-${threat}"><i class="ca-ic ca-ic-d20"></i> ${esc(loc("Status.threat", { threat: threatLabel(threat), die: dayDie }))}</span>`
     ];
     const veteran = this.#veteranChip(board);
     if ( veteran ) parts.push(veteran);
-    // A Travel Roll the GM keeps secret stays out of the players' status line too.
     const showLast = game.user.isGM || board.config.messageMode !== "gm";
     if ( t.last && showLast ) {
-      parts.push(`<span class="ca-chip ca-out-${t.last.outcome}"><i class="fa-solid fa-route"></i> ${esc(loc("Status.last", {
+      parts.push(`<span class="ca-chip ca-out-${t.last.outcome}"><i class="ca-ic ca-ic-route"></i> ${esc(loc("Status.last", {
         total: t.last.total, die: `d${t.last.die}`, outcome: loc(`Outcome.${t.last.outcome}`)
       }))}</span>`);
     }
-    if ( t.locked ) parts.push(`<span class="ca-chip ca-locked"><i class="fa-solid fa-hand"></i> ${esc(loc("Status.locked"))}</span>`);
+    if ( t.locked ) parts.push(`<span class="ca-chip ca-locked"><i class="ca-ic ca-ic-hand"></i> ${esc(loc("Status.locked"))}</span>`);
     if ( t.pending ) {
       const { die } = travelDie(board.config, t.pending.threat);
       if ( t.awaitLookfar ) {
         const who = game.users.get(t.awaitLookfar.userId)?.name ?? "?";
-        parts.push(`<span class="ca-chip ca-pending"><i class="fa-solid fa-hourglass-half"></i> ${esc(loc("Status.lookfarWait", { name: who }))}</span>`);
+        parts.push(`<span class="ca-chip ca-pending"><i class="ca-ic ca-ic-hourglass"></i> ${esc(loc("Status.lookfarWait", { name: who }))}</span>`);
       }
       if ( canRoll(board) ) {
-        parts.push(`<button type="button" class="ca-chip ca-roll" data-action="rollTravel"><i class="fa-solid fa-dice-d20"></i> ${esc(loc("Status.rollNow", { day: t.pending.day, die: `d${die}` }))}${usesLookfar(board) ? ` <span class="ca-roll-tag">Lookfar</span>` : ""}</button>`);
+        parts.push(`<button type="button" class="ca-chip ca-roll" data-action="rollTravel"><i class="ca-ic ca-ic-d20"></i> ${esc(loc("Status.rollNow", { day: t.pending.day, die: `d${die}` }))}${usesLookfar(board) ? ` <span class="ca-roll-tag">Lookfar</span>` : ""}</button>`);
       }
-      else parts.push(`<span class="ca-chip ca-pending"><i class="fa-solid fa-hourglass-half"></i> ${esc(loc("Status.gmWillRoll", { day: t.pending.day }))}</span>`);
+      else parts.push(`<span class="ca-chip ca-pending"><i class="ca-ic ca-ic-hourglass"></i> ${esc(loc("Status.gmWillRoll", { day: t.pending.day }))}</span>`);
     }
     el.innerHTML = parts.join("");
   }
 
-  /**
-   * Viajante Experiente in the status line (LB p. 177). Whoever may mark it gets a toggle button;
-   * a player who may not only sees it while it is on. Returns "" when there is nothing to show.
-   */
   #veteranChip(board) {
     const on = !!board.config.veteran;
     const canMark = game.user.isGM || board.config.playersVeteran !== false;
@@ -282,10 +256,10 @@ export class BoardApp extends ApplicationV2 {
     ].filter(Boolean).join(" ");
     const label = esc(loc("Status.veteran"));
     if ( !canMark ) {
-      return `<span class="ca-chip ca-veteran is-on" data-tooltip="${esc(tip)}"><i class="fa-solid fa-compass"></i> ${label}</span>`;
+      return `<span class="ca-chip ca-veteran is-on" data-tooltip="${esc(tip)}"><i class="ca-ic ca-ic-compass"></i> ${label}</span>`;
     }
     return `<button type="button" class="ca-chip ca-veteran${on ? " is-on" : ""}" data-action="toggleVeteran" aria-pressed="${on}" data-tooltip="${esc(tip)}">`
-      + `<i class="${on ? "fa-solid fa-square-check" : "fa-regular fa-square"}"></i> ${label}</button>`;
+      + `<i class="${on ? "ca-ic ca-ic-checkbox" : "ca-ic ca-ic-square"}"></i> ${label}</button>`;
   }
 
   #renderHand(board) {
@@ -294,16 +268,16 @@ export class BoardApp extends ApplicationV2 {
     const options = board ? visibleOptions() : [];
     wrap.hidden = !options.length;
     wrap.classList.toggle("is-closed", !this.handOpen);
-    // Rebuild only when the hand changed, so a card under the mouse is not replaced mid-hover.
     const key = `${this.handOpen}|${JSON.stringify(options)}`;
     if ( key === this._handKey ) return;
     this._handKey = key;
-    wrap.querySelector(".ca-hand-toggle").innerHTML = `<i class="fa-solid fa-${this.handOpen ? "chevron-down" : "hand"}"></i> ${esc(loc("Hand.title"))}`;
+    wrap.querySelector(".ca-hand-toggle").setAttribute("aria-expanded", String(this.handOpen));
+    wrap.querySelector(".ca-hand-toggle").innerHTML = `<i class="ca-ic ${this.handOpen ? "ca-ic-chevron-down" : "ca-ic-hand"}"></i> ${esc(loc("Hand.title"))}`;
     const mid = (options.length - 1) / 2;
     hand.innerHTML = options.map((o, k) => {
       const off = k - mid;
       const fan = `--ca-rot:${(off * 4).toFixed(1)}deg;--ca-drop:${(Math.abs(off) * 4 + 8).toFixed(1)}px`;
-      const art = o.img ? `<img src="${esc(o.img)}" alt="">` : `<i class="${esc(o.icon || "fa-solid fa-star")}"></i>`;
+      const art = o.img ? `<img src="${esc(o.img)}" alt="">` : `<i class="${esc(iconClass(o.icon))}"></i>`;
       const cost = txt(o.cost);
       const desc = txt(o.description);
       const tip = `<strong>${esc(txt(o.name))}</strong>${desc ? `<br>${esc(desc).replace(/\n/g, "<br>")}` : ""}${o.source ? `<br><em>${esc(txt(o.source))}</em>` : ""}`;
@@ -325,41 +299,41 @@ export class BoardApp extends ApplicationV2 {
     const btn = (action, icon, label, { on = false, extra = "", cls = "" } = {}) =>
       `<button type="button" class="${cls}${on ? " is-on" : ""}" data-action="${action}" ${extra} data-tooltip="${esc(label)}" aria-label="${esc(label)}"><i class="${icon}"></i></button>`;
     const tools = [
-      ["walk", "fa-solid fa-person-hiking"], ["select", "fa-solid fa-arrow-pointer"],
-      ["paint", "fa-solid fa-paintbrush"], ["reveal", "fa-solid fa-eye"], ["party", "fa-solid fa-flag"]
+      ["walk", "ca-ic ca-ic-backpack"], ["select", "ca-ic ca-ic-cursor"],
+      ["paint", "ca-ic ca-ic-paintbrush"], ["reveal", "ca-ic ca-ic-scan-eye"], ["party", "ca-ic ca-ic-flag"]
     ];
     const t = board?.travel;
     el.innerHTML = `
       <div class="ca-group">
         <select class="ca-board-select" aria-label="${esc(loc("Toolbar.board"))}">
-          ${boards.map(b => `<option value="${esc(b.id)}" ${b.id === id ? "selected" : ""}>${b.id === active ? "★ " : ""}${esc(b.name)}</option>`).join("")}
+          ${boards.map(b => `<option value="${esc(b.id)}" ${b.id === id ? "selected" : ""}>${esc(b.name)}${b.id === active ? ` (${esc(loc("Toolbar.shownTag"))})` : ""}</option>`).join("")}
         </select>
-        ${btn("newBoard", "fa-solid fa-plus", loc("Toolbar.new"))}
-        ${board ? btn("configure", "fa-solid fa-gear", loc("Toolbar.configure")) : ""}
-        ${board ? btn("exportBoard", "fa-solid fa-file-export", loc("Toolbar.export")) : ""}
-        ${btn("importBoard", "fa-solid fa-file-import", loc("Toolbar.import"))}
-        ${board ? btn("deleteBoard", "fa-solid fa-trash", loc("Toolbar.delete")) : ""}
+        ${btn("newBoard", "ca-ic ca-ic-plus", loc("Toolbar.new"))}
+        ${board ? btn("configure", "ca-ic ca-ic-settings", loc("Toolbar.configure")) : ""}
+        ${board ? btn("exportBoard", "ca-ic ca-ic-file-output", loc("Toolbar.export")) : ""}
+        ${btn("importBoard", "ca-ic ca-ic-file-input", loc("Toolbar.import"))}
+        ${board ? btn("deleteBoard", "ca-ic ca-ic-trash", loc("Toolbar.delete")) : ""}
       </div>
       ${board ? `
       <div class="ca-group">
-        <button type="button" class="ca-show${id === active ? " is-on" : ""}" data-action="show"><i class="fa-solid fa-tower-broadcast"></i> ${esc(loc(id === active ? "Toolbar.shown" : "Toolbar.show"))}</button>
+        <button type="button" class="ca-show${id === active ? " is-on" : ""}" data-action="show"><i class="ca-ic ca-ic-radio-tower"></i> ${esc(loc(id === active ? "Toolbar.shown" : "Toolbar.show"))}</button>
       </div>
       <div class="ca-group ca-tools">
         ${tools.map(([k, icon]) => btn("tool", icon, loc(`Tool.${k}`), { on: this.tool === k, extra: `data-tool="${k}"` })).join("")}
-        ${btn("peek", this.peek ? "fa-solid fa-eye" : "fa-solid fa-eye-low-vision", loc(this.peek ? "Toolbar.peekOn" : "Toolbar.peekOff"), { on: this.peek })}
+        ${btn("peek", this.peek ? "ca-ic ca-ic-eye" : "ca-ic ca-ic-eye-off", loc(this.peek ? "Toolbar.peekOn" : "Toolbar.peekOff"), { on: this.peek })}
       </div>
       <div class="ca-group">
-        ${btn("revealAll", "fa-solid fa-clone", loc("Toolbar.revealAll"))}
-        ${btn("hideAll", "fa-regular fa-clone", loc("Toolbar.hideAll"))}
+        ${btn("revealAll", "ca-ic ca-ic-copy", loc("Toolbar.revealAll"))}
+        ${btn("hideAll", "ca-ic ca-ic-copy-line", loc("Toolbar.hideAll"))}
       </div>
       <div class="ca-group">
-        ${btn("travelRoll", "fa-solid fa-dice-d20", loc("Toolbar.travelRoll"), { cls: t?.pending ? "is-pulse" : "" })}
-        ${btn("toggleLock", t?.locked ? "fa-solid fa-lock" : "fa-solid fa-lock-open", loc(t?.locked ? "Toolbar.unlock" : "Toolbar.lock"), { on: !!t?.locked })}
-        ${btn("resetTravel", "fa-solid fa-rotate-left", loc("Toolbar.resetTravel"))}
+        ${btn("travelRoll", "ca-ic ca-ic-d20", loc("Toolbar.travelRoll"), { cls: t?.pending ? "is-pulse" : "" })}
+        ${btn("toggleLock", t?.locked ? "ca-ic ca-ic-lock" : "ca-ic ca-ic-lock-open", loc(t?.locked ? "Toolbar.unlock" : "Toolbar.lock"), { on: !!t?.locked })}
+        ${btn("resetTravel", "ca-ic ca-ic-rotate-ccw", loc("Toolbar.resetTravel"))}
       </div>` : ""}
       <div class="ca-group ca-right">
-        ${btn("terrains", "fa-solid fa-mountain-sun", loc("Toolbar.terrains"))}
-        ${btn("options", "fa-solid fa-hand", loc("Toolbar.options"))}
+        ${btn("terrains", "ca-ic ca-ic-mountain-snow", loc("Toolbar.terrains"))}
+        ${btn("options", "ca-ic ca-ic-hand", loc("Toolbar.options"))}
       </div>`;
     el.querySelector(".ca-board-select")?.addEventListener("change", ev => {
       this.boardId = ev.currentTarget.value;
@@ -374,9 +348,7 @@ export class BoardApp extends ApplicationV2 {
     el.hidden = this.tool !== "paint";
     if ( el.hidden ) return;
     const all = getTerrains();
-    // The GM's own terrains come right after "all", so they are easy to find.
     const groups = ["custom", ...GROUPS].filter(g => all.some(t => groupOf(t) === g));
-    // The group shown: the one picked, else the brush's, else the basic terrains.
     const brushTerrain = all.find(t => t.id === this.brush);
     const group = this.paletteGroup ?? (brushTerrain ? groupOf(brushTerrain) : "basic");
     const list = group === "all" ? all : all.filter(t => groupOf(t) === group);
@@ -387,20 +359,18 @@ export class BoardApp extends ApplicationV2 {
         <span class="ca-swatch" style="background-image:url('${esc(t.img)}');--ca-terrain:${esc(t.color || "#777")}"></span>
         <span>${esc(txt(t.name))}</span>
       </button>`).join("");
-    // Latent mana brushes paint an element over the cards without changing their terrain.
     const mana = ELEMENT_KEYS.map(k => `
       <button type="button" class="ca-chip-terrain ca-chip-mana${this.brush === `mana:${k}` ? " is-on" : ""}" data-action="brush" data-brush="mana:${k}" style="--ca-mana:${ELEMENTS[k].color}" data-tooltip="${esc(loc("Mana.brush", { element: elementLabel(k) }))}">
         <span class="ca-swatch ca-swatch-mana"><i class="${ELEMENTS[k].icon}"></i></span>
         <span>${esc(elementLabel(k))}</span>
       </button>`).join("");
     el.innerHTML = `<div class="ca-palette-row">${groupSelect}${chips}<button type="button" class="ca-chip-terrain is-eraser${this.brush === "__empty" ? " is-on" : ""}" data-action="brush" data-brush="__empty">
-      <span class="ca-swatch"><i class="fa-solid fa-eraser"></i></span><span>${esc(loc("Tool.noCard"))}</span></button></div>
-      <div class="ca-palette-row ca-palette-mana"><span class="ca-palette-label"><i class="fa-solid fa-wand-sparkles"></i> ${esc(loc("Mana.title"))}</span>${mana}
+      <span class="ca-swatch"><i class="ca-ic ca-ic-eraser"></i></span><span>${esc(loc("Tool.noCard"))}</span></button></div>
+      <div class="ca-palette-row ca-palette-mana"><span class="ca-palette-label"><i class="ca-ic ca-ic-wand"></i> ${esc(loc("Mana.title"))}</span>${mana}
       <button type="button" class="ca-chip-terrain is-eraser${this.brush === "mana:none" ? " is-on" : ""}" data-action="brush" data-brush="mana:none">
-        <span class="ca-swatch"><i class="fa-solid fa-ban"></i></span><span>${esc(loc("Mana.remove"))}</span></button></div>`;
+        <span class="ca-swatch"><i class="ca-ic ca-ic-ban"></i></span><span>${esc(loc("Mana.remove"))}</span></button></div>`;
   }
 
-  /** GM side panel: edit the selected card. */
   #renderSide(board, terrains) {
     const el = this.element.querySelector(".ca-side");
     if ( !el ) return;
@@ -410,14 +380,13 @@ export class BoardApp extends ApplicationV2 {
     if ( !show ) { el.replaceChildren(); this._sideFor = null; return; }
     const i = this.selected;
     const cell = board.cells[i];
-    // Same card still selected: refresh the values in place (keeps focus while the GM types).
     const key = `${board.id}:${i}:${cell ? "card" : "empty"}`;
     if ( key === this._sideFor ) return this.#fillSide(el, cell, terrains, board);
     this._sideFor = key;
     const { x, y } = coords(board, i);
     if ( !cell ) {
       el.innerHTML = `<h3>${esc(loc("Cell.title", { x: x + 1, y: y + 1 }))}</h3><p class="ca-muted">${esc(loc("Cell.empty"))}</p>
-        <button type="button" data-action="cellAction" data-op="create"><i class="fa-solid fa-plus"></i> ${esc(loc("Cell.create"))}</button>`;
+        <button type="button" data-action="cellAction" data-op="create"><i class="ca-ic ca-ic-plus"></i> ${esc(loc("Cell.create"))}</button>`;
       return;
     }
     const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
@@ -442,16 +411,22 @@ export class BoardApp extends ApplicationV2 {
       <div class="ca-field"><label>${esc(loc("Cell.link"))}</label><input type="text" name="link" placeholder="${esc(loc("Cell.linkHint"))}"></div>
       <div class="ca-field"><label>${esc(loc("Cell.note"))}</label><textarea name="note" rows="3"></textarea></div>
       <div class="ca-side-buttons">
-        <button type="button" data-action="cellAction" data-op="party"><i class="fa-solid fa-flag"></i> ${esc(loc("Cell.placeParty"))}</button>
-        <button type="button" data-action="cellAction" data-op="ping"><i class="fa-solid fa-bullseye"></i> ${esc(loc("Cell.ping"))}</button>
-        <button type="button" data-action="cellAction" data-op="remove"><i class="fa-solid fa-trash"></i> ${esc(loc("Cell.remove"))}</button>
+        <button type="button" data-action="cellAction" data-op="party"><i class="ca-ic ca-ic-flag"></i> ${esc(loc("Cell.placeParty"))}</button>
+        <button type="button" data-action="cellAction" data-op="ping"><i class="ca-ic ca-ic-target"></i> ${esc(loc("Cell.ping"))}</button>
+        <button type="button" data-action="cellAction" data-op="remove"><i class="ca-ic ca-ic-trash"></i> ${esc(loc("Cell.remove"))}</button>
       </div>`;
     const picker = foundry.applications.elements.HTMLFilePickerElement.create({ name: "img", value: cell.img ?? "", type: "image" });
     el.querySelector(".ca-img").append(picker);
+    for ( const field of el.querySelectorAll(".ca-field") ) {
+      const label = field.querySelector("label");
+      const input = field.querySelector("select, textarea, input, file-picker");
+      if ( !label || !input || label.contains(input) ) continue;
+      input.id = `${this.id}-${input.getAttribute("name")}`;
+      label.htmlFor = input.id;
+    }
     this.#fillSide(el, cell, terrains, board);
   }
 
-  /** Write the card's values into the panel, skipping the field that has focus. */
   #fillSide(el, cell, terrains, board) {
     if ( !cell ) return;
     const terr = terrains.get(cell.terrain);
@@ -474,7 +449,6 @@ export class BoardApp extends ApplicationV2 {
     for ( const field of el.querySelectorAll("[data-mana-only]") ) field.hidden = !cell.mana;
     const manaBox = el.querySelector('textarea[name="manaText"]');
     if ( manaBox && cell.mana ) {
-      // The placeholder previews what the chat says when this card has no message of its own.
       const place = cell.label || txt(terr?.name) || cell.terrain;
       manaBox.placeholder = manaMessage(board?.config, { ...cell, manaText: "" }, place);
       const chatOn = board?.config?.manaChat !== false;
@@ -491,7 +465,6 @@ export class BoardApp extends ApplicationV2 {
     if ( passDefault ) passDefault.textContent = loc("Cell.default", { value: loc(terr?.passable === false ? "Common.no" : "Common.yes") });
   }
 
-  /** Side panel listeners, bound once per render (the panel element survives every sync). */
   #bindSide(side) {
     const save = data => {
       const id = this.currentId;
@@ -519,10 +492,6 @@ export class BoardApp extends ApplicationV2 {
     });
   }
 
-  /* -------------------------------------------- */
-  /*  View events                                  */
-  /* -------------------------------------------- */
-
   async #onViewAction(type, data) {
     const id = this.currentId;
     if ( !id && type !== "flipped" ) return;
@@ -541,7 +510,6 @@ export class BoardApp extends ApplicationV2 {
       case "place": await placeParty(id, data.x, data.y); break;
       case "paint": {
         if ( String(data.terrain).startsWith("mana:") ) {
-          // Mana goes on existing cards only; "mana:none" removes it.
           const element = data.terrain.slice(5);
           const cells = getBoard(id)?.cells ?? [];
           const patches = data.indices.filter(i => cells[i]).map(i => ({ i, data: { mana: element === "none" ? "" : element } }));
@@ -566,7 +534,6 @@ export class BoardApp extends ApplicationV2 {
     if ( broadcast ) game.socket?.emit(SOCKET_NAME, { type: "ping", boardId: this.currentId, i, color });
   }
 
-  /** Socket: someone else pinged a card. */
   receivePing({ boardId, i, color }) {
     if ( boardId === this.currentId ) this.view?.ping(i, color);
   }
@@ -591,54 +558,42 @@ export class BoardApp extends ApplicationV2 {
     foundry.audio.AudioHelper.play({ src, volume, autoplay: true, loop: false }, false);
   }
 
-  /* -------------------------------------------- */
-  /*  Actions                                      */
-  /* -------------------------------------------- */
-
-  /** @this {BoardApp} */
   static #onTool(event, target) {
     this.tool = target.dataset.tool;
     if ( this.tool !== "select" ) this.selected = -1;
     this.sync({ animate: false });
   }
 
-  /** @this {BoardApp} */
   static #onBrush(event, target) {
     this.brush = target.dataset.brush;
     this.sync({ animate: false });
   }
 
-  /** @this {BoardApp} */
   static #onPeek() {
     this.peek = !this.peek;
     this.sync({ animate: false });
   }
 
-  /** @this {BoardApp} */
   static async #onNewBoard() {
     const { NewBoardApp } = await import("./new-board.mjs");
     await NewBoardApp.open();
   }
 
-  /** @this {BoardApp} */
   static async #onConfigure() {
     const { BoardConfigApp } = await import("./editors.mjs");
     if ( this.currentId ) new BoardConfigApp({ boardId: this.currentId }).render({ force: true });
   }
 
-  /** @this {BoardApp} */
   static #onExport() {
     const board = getBoard(this.currentId);
     if ( !board ) return;
     const used = new Set(board.cells.filter(Boolean).map(c => c.terrain));
     const data = { type: "card-atlas-board", version: 1, board, terrains: getTerrains().filter(t => used.has(t.id)) };
-    // Decompose accents, keep only ASCII (drops the combining marks), then slugify.
     const ascii = [...board.name.toLowerCase().normalize("NFD")].filter(ch => ch.charCodeAt(0) < 128).join("");
     const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "board";
     foundry.utils.saveDataToFile(JSON.stringify(data, null, 2), "application/json", `card-atlas-${slug}.json`);
   }
 
-  /** @this {BoardApp} */
   static #onImport() {
     const input = document.createElement("input");
     input.type = "file";
@@ -670,12 +625,11 @@ export class BoardApp extends ApplicationV2 {
     input.click();
   }
 
-  /** @this {BoardApp} */
   static async #onDelete() {
     const board = getBoard(this.currentId);
     if ( !board ) return;
     const ok = await DialogV2.confirm({
-      window: { title: loc("Toolbar.delete"), icon: "fa-solid fa-trash" },
+      window: { title: loc("Toolbar.delete"), icon: "ca-ic ca-ic-trash" },
       content: `<p>${esc(loc("Confirm.delete", { name: board.name }))}</p>`,
       ...confirmButtons(), rejectClose: false
     });
@@ -686,7 +640,6 @@ export class BoardApp extends ApplicationV2 {
     this.sync({ animate: false });
   }
 
-  /** @this {BoardApp} */
   static async #onShow() {
     const id = this.currentId;
     if ( !id ) return;
@@ -695,10 +648,8 @@ export class BoardApp extends ApplicationV2 {
     ui.notifications.info(loc("Notify.shown"));
   }
 
-  /** @this {BoardApp} */
   static async #onRevealAll() { if ( this.currentId ) await setAllRevealed(this.currentId, true); }
 
-  /** @this {BoardApp} */
   static async #onHideAll() {
     if ( !this.currentId ) return;
     const ok = await DialogV2.confirm({
@@ -707,22 +658,18 @@ export class BoardApp extends ApplicationV2 {
     if ( ok ) await setAllRevealed(this.currentId, false);
   }
 
-  /** @this {BoardApp} */
   static async #onTravelRoll() { if ( this.currentId ) await rollTravelNow(this.currentId); }
 
-  /** @this {BoardApp} Players and GM: mark or unmark Viajante Experiente (the GM client writes it). */
   static async #onToggleVeteran() {
     const board = getBoard(this.currentId);
     if ( board ) await request("veteran", { boardId: board.id, on: !board.config.veteran });
   }
 
-  /** @this {BoardApp} */
   static async #onToggleLock() {
     const board = getBoard(this.currentId);
     if ( board ) await setLocked(board.id, !board.travel.locked);
   }
 
-  /** @this {BoardApp} */
   static async #onResetTravel() {
     if ( !this.currentId ) return;
     const ok = await DialogV2.confirm({
@@ -731,49 +678,40 @@ export class BoardApp extends ApplicationV2 {
     if ( ok ) await resetTravel(this.currentId);
   }
 
-  /** @this {BoardApp} */
   static async #onTerrains() {
     const { TerrainLibraryApp } = await import("./editors.mjs");
     new TerrainLibraryApp().render({ force: true });
   }
 
-  /** @this {BoardApp} */
   static async #onOptions() {
     const { OptionsEditorApp } = await import("./editors.mjs");
     new OptionsEditorApp().render({ force: true });
   }
 
-  /** @this {BoardApp} */
   static async #onPlayOption(event, target) {
     const id = this.currentId;
     if ( id ) await playOption(id, target.dataset.optionId);
   }
 
-  /** @this {BoardApp} */
   static #onToggleHand() {
     this.handOpen = !this.handOpen;
     this.#renderHand(getBoard(this.currentId));
   }
 
-  /** @this {BoardApp} */
   static #onZoomIn() { this.view?.zoomBy(1.2); }
 
-  /** @this {BoardApp} */
   static #onZoomOut() { this.view?.zoomBy(1 / 1.2); }
 
-  /** @this {BoardApp} */
   static #onFit() {
     const handOpen = this.handOpen && !this.element.querySelector(".ca-hand-wrap")?.hidden;
     this.view?.fit({ top: 50, bottom: handOpen ? 150 : 40 });
   }
 
-  /** @this {BoardApp} */
   static #onCenter() {
     const board = getBoard(this.currentId);
     if ( board?.party ) this.view?.centerOn(board.party, true);
   }
 
-  /** @this {BoardApp} */
   static async #onCellAction(event, target) {
     const id = this.currentId;
     const i = this.selected;

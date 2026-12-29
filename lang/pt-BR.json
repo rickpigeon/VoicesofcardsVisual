@@ -498,6 +498,7 @@
       "player": "O mestre ainda não mostrou nenhum mapa."
     },
     "Toolbar": {
+      "shownTag": "mostrado",
       "board": "Mapa",
       "new": "Novo mapa",
       "configure": "Configurar mapa",

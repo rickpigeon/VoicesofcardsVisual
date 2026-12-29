@@ -1,11 +1,3 @@
-/**
- * DOM view of one board: cards, flips, the group's token, pan and zoom, pointer tools.
- * It has no Foundry dependency. The Foundry window (board-app.mjs) and the local preview
- * harness drive it with setBoard()/setMode() and listen through `onAction(type, data)`.
- *
- * Actions emitted: walk {x,y} · select {i} · place {x,y} · paint {indices, terrain}
- *                  reveal {indices, revealed} · ping {i} · openLink {i} · flipped {count}
- */
 import { coords, isPassable, neighbors } from "./rules.mjs";
 
 const CARD_W = 100;
@@ -15,7 +7,6 @@ const PAD = 60;
 const FLIP_MS = 720;
 const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 2.2;
-// Fixed, scattered positions (in % of the card) for the 7 latent-mana particles.
 const MANA_X = [16, 68, 40, 84, 28, 56, 8];
 const MANA_Y = [70, 28, 54, 78, 16, 62, 40];
 
@@ -39,17 +30,11 @@ export class BoardView {
     this.#buildShell();
   }
 
-  /* -------------------------------------------- */
-  /*  Shell                                        */
-  /* -------------------------------------------- */
-
   #buildShell() {
     const d = this.doc;
     this.viewport = d.createElement("div");
     this.viewport.className = "ca-viewport";
     this.viewport.tabIndex = 0;
-    // Foundry's KeyboardManager#hasFocus treats this element as focused, so core keybindings
-    // (pan the canvas, move tokens, pause) stay quiet while the table has focus.
     this.viewport.dataset.keyboardFocus = "true";
     this.stage = d.createElement("div");
     this.stage.className = "ca-stage";
@@ -83,11 +68,6 @@ export class BoardView {
     this.viewport.remove();
   }
 
-  /* -------------------------------------------- */
-  /*  Public API                                   */
-  /* -------------------------------------------- */
-
-  /** Show a board. Rebuilds when the board or its size changes, otherwise patches the cards. */
   setBoard(board, terrains, { animate = true } = {}) {
     const rebuild = !this.board || (board?.id !== this.board.id) || (board?.cols !== this.board.cols) || (board?.rows !== this.board.rows);
     this.board = board;
@@ -118,7 +98,6 @@ export class BoardView {
     }
   }
 
-  /** Smoothly move the camera so the cell (x, y) sits in the middle of the viewport. */
   centerOn(pos, smooth = true) {
     if ( !pos || !this.board ) return;
     const el = this.cellEls[(pos.y * this.board.cols) + pos.x];
@@ -132,16 +111,11 @@ export class BoardView {
     this.#setPan((vp.width / 2) - offX, (vp.height / 2) - offY, smooth);
   }
 
-  /**
-   * Zoom so the whole (tilted) board fits the free area of the viewport.
-   * Insets keep it clear of overlays such as the status line and the hand.
-   */
   fit({ top = 50, bottom = 40, side = 30 } = {}) {
     if ( !this.board ) return;
     const vp = this.viewport.getBoundingClientRect();
     const old = { pan: { ...this.pan }, zoom: this.zoom };
     this.stage.classList.remove("is-gliding");
-    // Measure the projected board at zoom 1, then at the chosen zoom.
     this.zoom = 1;
     this.#setPan(0, 0, false);
     let r = this.boardEl.getBoundingClientRect();
@@ -154,7 +128,6 @@ export class BoardView {
       x: (vp.left + (vp.width / 2)) - (r.left + (r.width / 2)),
       y: (vp.top + top + (availH / 2)) - (r.top + (r.height / 2))
     };
-    // Jump back to where we were, then glide to the target.
     const zoom = this.zoom;
     this.zoom = old.zoom;
     this.#setPan(old.pan.x, old.pan.y, false);
@@ -181,10 +154,6 @@ export class BoardView {
   focus() {
     this.viewport.focus({ preventScroll: true });
   }
-
-  /* -------------------------------------------- */
-  /*  Build & patch                                */
-  /* -------------------------------------------- */
 
   #build() {
     const b = this.board;
@@ -220,7 +189,6 @@ export class BoardView {
     requestAnimationFrame(() => requestAnimationFrame(() => this.root.classList.remove("no-anim")));
   }
 
-  /** Bring every card in line with the data; animate cards that just turned face up. */
   #patch(animate) {
     const b = this.board;
     const party = b.party;
@@ -230,7 +198,6 @@ export class BoardView {
       const cell = b.cells[i];
       const showFront = !!cell && (cell.revealed || (this.mode.isGM && this.mode.peek));
       const wasShown = this.shown[i];
-      // The GM (seeing hidden cards) gets the lift and the sound when the group reveals one.
       const unveiled = !!cell?.revealed && !this.revealed[i] && wasShown;
       this.#applyCell(el, i, cell, showFront);
       this.revealed[i] = !!cell?.revealed;
@@ -239,7 +206,7 @@ export class BoardView {
         const dist = party ? Math.abs(party.x - x) + Math.abs(party.y - y) : 0;
         el.style.setProperty("--ca-delay", `${Math.min(6, dist) * 90}ms`);
         el.classList.remove("is-flipping");
-        void el.offsetWidth; // restart the lift animation
+        void el.offsetWidth;
         el.classList.add("is-flipping");
         setTimeout(() => el.classList.remove("is-flipping"), FLIP_MS + 700);
         flipped++;
@@ -265,7 +232,6 @@ export class BoardView {
     const banner = el.querySelector(".ca-banner");
     const marks = el.querySelector(".ca-marks");
     if ( !cell || !showFront ) {
-      // Players never get the face of a hidden card in their DOM (nor its latent mana).
       if ( art.dataset.src ) { art.style.backgroundImage = ""; art.dataset.src = ""; }
       banner.textContent = "";
       banner.hidden = true;
@@ -301,15 +267,12 @@ export class BoardView {
       btn.type = "button";
       btn.className = "ca-mark ca-mark--link";
       btn.dataset.caLink = String(i);
-      btn.innerHTML = '<i class="fa-solid fa-book-open"></i>';
+      btn.setAttribute("aria-label", this.t("CARDATLAS.Cell.link"));
+      btn.innerHTML = '<i class="ca-ic ca-ic-book-open"></i>';
       marks.append(btn);
     }
   }
 
-  /**
-   * Latent mana: an animated aura and particles in the element's colour over the card.
-   * The overlay only exists while the card's face is shown, and is removed otherwise.
-   */
   #applyMana(el, element, gmOnly = false) {
     let fx = el.querySelector(":scope > .ca-mana");
     if ( !element ) {
@@ -343,14 +306,14 @@ export class BoardView {
     const add = (cls, icon, link) => {
       const m = this.doc.createElement(link ? "button" : "span");
       m.className = `ca-mark ${cls}`;
-      if ( link ) { m.type = "button"; m.dataset.caLink = link; }
+      if ( link ) { m.type = "button"; m.dataset.caLink = link; m.setAttribute("aria-label", this.t("CARDATLAS.Cell.link")); }
       m.innerHTML = `<i class="${icon}"></i>`;
       marks.append(m);
     };
-    if ( !cell.revealed ) add("ca-mark--hidden", "fa-solid fa-eye-slash");
-    if ( cell.note ) add("ca-mark--note", "fa-solid fa-note-sticky");
-    if ( cell.text ) add("ca-mark--text", "fa-solid fa-scroll");
-    if ( cell.link ) add("ca-mark--link", "fa-solid fa-book-open", String(i));
+    if ( !cell.revealed ) add("ca-mark--hidden", "ca-ic ca-ic-eye-off");
+    if ( cell.note ) add("ca-mark--note", "ca-ic ca-ic-sticky-note");
+    if ( cell.text ) add("ca-mark--text", "ca-ic ca-ic-scroll");
+    if ( cell.link ) add("ca-mark--link", "ca-ic ca-ic-book-open", String(i));
   }
 
   #updatePawn(animate) {
@@ -369,7 +332,6 @@ export class BoardView {
     this.lastParty = { x: p.x, y: p.y };
   }
 
-  /** The group's token: built-in art or a custom image, ring or no frame, colour, size, label. */
   #styleToken(c) {
     const tokens = this.assets.tokens ?? {};
     const custom = c.partyToken === "custom" && c.partyImg;
@@ -397,10 +359,6 @@ export class BoardView {
     }
   }
 
-  /* -------------------------------------------- */
-  /*  Camera                                       */
-  /* -------------------------------------------- */
-
   #setPan(x, y, smooth) {
     this.pan = { x, y };
     if ( smooth ) {
@@ -427,10 +385,6 @@ export class BoardView {
     requestAnimationFrame(tick);
   }
 
-  /* -------------------------------------------- */
-  /*  Pointer & keyboard                           */
-  /* -------------------------------------------- */
-
   #cellFromPoint(x, y) {
     const el = this.doc.elementFromPoint(x, y)?.closest?.(".ca-cell");
     return (el && this.boardEl.contains(el)) ? el : null;
@@ -452,7 +406,7 @@ export class BoardView {
       revealTo: null
     };
     if ( painting ) this.#strokeAt(cellEl);
-    try { this.viewport.setPointerCapture(ev.pointerId); } catch(err) { /* synthetic or finished pointer */ }
+    try { this.viewport.setPointerCapture(ev.pointerId); } catch(err) { }
   }
 
   #onPointerMove(ev) {
@@ -477,7 +431,7 @@ export class BoardView {
     if ( !d || d.id !== ev.pointerId ) return;
     this.drag = null;
     this.viewport.classList.remove("is-panning");
-    try { this.viewport.releasePointerCapture(ev.pointerId); } catch(err) { /* already released */ }
+    try { this.viewport.releasePointerCapture(ev.pointerId); } catch(err) { }
     if ( ev.type === "pointercancel" ) return;
     if ( d.kind === "stroke" ) {
       const indices = [...d.touched];
@@ -497,7 +451,6 @@ export class BoardView {
     }
   }
 
-  /** Paint or reveal one cell during a drag, updating the card at once (the save follows on release). */
   #strokeAt(el) {
     const d = this.drag;
     const i = Number(el.dataset.i);
@@ -506,7 +459,6 @@ export class BoardView {
     if ( this.mode.tool === "paint" ) {
       const brush = this.mode.brush;
       if ( brush.startsWith("mana:") ) {
-        // Latent mana only goes on existing cards and keeps their terrain.
         if ( !b.cells[i] ) return;
         d.touched.add(i);
         const element = brush.slice(5);
@@ -552,7 +504,6 @@ export class BoardView {
       KeyQ: [-1, -1], KeyE: [1, -1], KeyZ: [-1, 1], KeyC: [1, 1]
     };
     if ( ev.ctrlKey || ev.metaKey || ev.altKey ) return;
-    // Keys used here must not also reach Foundry's own shortcuts (Space pauses, arrows move tokens).
     const consume = () => { ev.preventDefault(); ev.stopPropagation(); };
     if ( ev.code === "Equal" || ev.code === "NumpadAdd" ) { consume(); this.zoomBy(1.15); return; }
     if ( ev.code === "Minus" || ev.code === "NumpadSubtract" ) { consume(); this.zoomBy(1 / 1.15); return; }

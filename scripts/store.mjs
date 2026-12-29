@@ -1,11 +1,3 @@
-/**
- * Persistence. Everything lives in world settings, which only a GM may write:
- *  - boards:      { [boardId]: board }
- *  - activeBoard: id of the board the players see
- *  - terrains:    terrain library as { list } ({} = built-in defaults)
- *  - options:     travel options / players' hand as { list } ({} = built-in defaults)
- * Players never write; they ask the active GM through a query (see engine.mjs).
- */
 import { MODULE_ID } from "./constants.mjs";
 import { defaultOptions, defaultTerrains } from "./defaults.mjs";
 import { compactBoard, normalizeBoard } from "./rules.mjs";
@@ -17,7 +9,6 @@ export function registerSettings() {
   hidden("boards", Object, {});
   hidden("activeBoard", String, "");
   hidden("terrains", Object, {});
-  // Ids of the built-in terrains already offered to this world (so a deleted one is not re-added).
   hidden("terrainsOffered", Object, {});
   hidden("options", Object, {});
 
@@ -41,7 +32,6 @@ export function registerSettings() {
     scope: "client", config: true, type: Number, default: 0.6,
     range: { min: 0, max: 1, step: 0.05 }
   });
-  // Literal labels: this setting chooses the language, so it cannot depend on it.
   game.settings.register(MODULE_ID, "language", {
     name: "Idioma do Atlas de Cartas / Card Atlas language",
     hint: "Português: o módulo aparece em português mesmo com o Foundry em outro idioma. Idioma do Foundry: segue o idioma do Foundry. Recarregue a página depois de mudar.",
@@ -76,11 +66,6 @@ export function getActiveBoardId() {
   return game.settings.get(MODULE_ID, "activeBoard") || "";
 }
 
-/**
- * Lists are stored wrapped as `{ list: [...] }`: the settings are registered as `Object`, and
- * wrapping keeps the stored value a plain object whatever Foundry does with arrays there.
- * A bare array (stored by version 1.0.0) is still read.
- */
 function readList(key) {
   const stored = game.settings.get(MODULE_ID, key);
   if ( Array.isArray(stored) ) return stored;
@@ -93,11 +78,6 @@ export function getTerrains() {
   return stored?.length ? stored : defaultTerrains();
 }
 
-/**
- * A world that saved its own terrain library before a version added built-in terrains gets the
- * new ones appended once (active GM). Terrains the GM deleted on purpose stay deleted.
- * Returns how many were added.
- */
 export async function offerNewTerrains() {
   const defaults = defaultTerrains();
   const stored = readList("terrains");
@@ -107,7 +87,6 @@ export async function offerNewTerrains() {
   let added = 0;
   if ( stored?.length ) {
     const have = new Set(stored.map(t => t?.id));
-    /* the 19 terrains of 1.0 were always there: only later ones are offered */
     const fresh = defaults.filter(t => !have.has(t.id) && !offered.has(t.id) && !(first && t.group === "basic"));
     if ( fresh.length ) {
       await game.settings.set(MODULE_ID, "terrains", { list: [...stored, ...fresh] });
@@ -126,23 +105,14 @@ export function getOptions() {
   return readList("options") ?? defaultOptions();
 }
 
-/* -------------------------------------------- */
-/*  GM-only writes                               */
-/* -------------------------------------------- */
-
 let queue = Promise.resolve();
 
-/** Run writes one after another so two quick requests never overwrite each other. */
 function enqueue(task) {
   const run = queue.then(task, task);
   queue = run.catch(() => {});
   return run;
 }
 
-/**
- * Change one board. `fn(board)` may be async and returns a result object;
- * `{write: false}` skips the save. Returns the result.
- */
 export function mutateBoard(id, fn) {
   return enqueue(async () => {
     const boards = foundry.utils.deepClone(getBoards());
@@ -178,7 +148,6 @@ export function setActiveBoard(id) {
   return game.settings.set(MODULE_ID, "activeBoard", id || "");
 }
 
-/** `null` goes back to the built-in defaults (stored as `{}`, which readList treats as unset). */
 export function saveTerrains(list) {
   return game.settings.set(MODULE_ID, "terrains", list ? { list } : {});
 }

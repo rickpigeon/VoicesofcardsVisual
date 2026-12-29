@@ -1,8 +1,5 @@
-/**
- * GM editors: board settings, terrain library, travel options (the players' hand).
- */
 import {
-  ELEMENTS, ELEMENT_KEYS, MODULE_ID, OPTION_ACTIONS, THREAT_DIE, THREAT_KEYS, PATH, confirmButtons, elementLabel, fillManaText, loc,
+  ELEMENTS, ELEMENT_KEYS, OPTION_ACTIONS, THREAT_DIE, THREAT_KEYS, PATH, confirmButtons, elementLabel, fillManaText, iconClass, loc,
   threatLabel, txt
 } from "./constants.mjs";
 import { MANA_TEXT_MAX, PARTY_FRAMES, PARTY_TOKENS, ROLL_BY, normalizeConfig, resizeBoard } from "./rules.mjs";
@@ -21,7 +18,6 @@ function readForm(form) {
   return foundry.utils.expandObject(flat);
 }
 
-/** {"0": {...}, "1": {...}} → array in index order. */
 function toArray(obj) {
   if ( Array.isArray(obj) ) return obj;
   return Object.keys(obj ?? {}).sort((a, b) => Number(a) - Number(b)).map(k => obj[k]);
@@ -31,7 +27,6 @@ function threatChoices() {
   return Object.fromEntries(THREAT_KEYS.map(k => [k, `${threatLabel(k)} (d${THREAT_DIE[k]})`]));
 }
 
-/** Accept a document dragged from the sidebar into a UUID text field. */
 function bindUuidDrop(root, selector) {
   for ( const input of root.querySelectorAll(selector) ) {
     input.addEventListener("dragover", ev => ev.preventDefault());
@@ -43,10 +38,6 @@ function bindUuidDrop(root, selector) {
   }
 }
 
-/* -------------------------------------------- */
-/*  Board settings                               */
-/* -------------------------------------------- */
-
 export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
@@ -57,7 +48,7 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "card-atlas-config-{id}",
     classes: ["card-atlas-editor"],
     tag: "form",
-    window: { title: "CARDATLAS.Config.title", icon: "fa-solid fa-gear", resizable: true },
+    window: { title: "CARDATLAS.Config.title", icon: "ca-ic ca-ic-settings", resizable: true },
     position: { width: 560, height: "auto" },
     form: { handler: BoardConfigApp.#onSubmit, submitOnChange: false, closeOnSubmit: true }
   };
@@ -77,8 +68,6 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const board = getBoard(this.boardId);
     context.board = board;
     context.config = board?.config ?? {};
-    // Players can mark Viajante Experiente while this window is open: saving keeps their mark
-    // unless the GM changed the box (see #onSubmit).
     this.veteranShown = !!board?.config.veteran;
     context.threatChoices = threatChoices();
     context.modeChoices = { public: loc("Config.modePublic"), gm: loc("Config.modeGM") };
@@ -112,7 +101,6 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#bindMana();
   }
 
-  /** The per-element fields preview the general message (or the default) while the GM types it. */
   #bindMana() {
     const general = this.element.querySelector('[name="config.manaMessage"]');
     if ( !general ) return;
@@ -128,7 +116,6 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  /** Token fieldset: live preview, and an Actor dropped on it gives its token image. */
   #bindToken() {
     const form = this.element;
     const zone = form.querySelector("[data-actor-drop]");
@@ -184,7 +171,6 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( customThumb && val("partyImg") ) customThumb.style.backgroundImage = `url("${val("partyImg")}")`;
   }
 
-  /** @this {BoardConfigApp} */
   static async #onSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     const c = data.config ?? {};
@@ -224,16 +210,11 @@ export class BoardConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
         backImg: String(c.backImg ?? "").trim(),
         follow: !!c.follow
       });
-      // Trims, length limit and unknown elements are handled in one place.
       board.config = normalizeConfig(board.config);
       return { ok: true };
     });
   }
 }
-
-/* -------------------------------------------- */
-/*  Terrain library                              */
-/* -------------------------------------------- */
 
 export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
@@ -245,7 +226,7 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     id: "card-atlas-terrains",
     classes: ["card-atlas-editor"],
     tag: "form",
-    window: { title: "CARDATLAS.Terrains.title", icon: "fa-solid fa-mountain-sun", resizable: true },
+    window: { title: "CARDATLAS.Terrains.title", icon: "ca-ic ca-ic-mountain-snow", resizable: true },
     position: { width: 860, height: 720 },
     form: { handler: TerrainLibraryApp.#onSubmit, submitOnChange: false, closeOnSubmit: true },
     actions: guardActions({
@@ -293,7 +274,6 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     if ( group && text ) apply();
   }
 
-  /** @this {TerrainLibraryApp} */
   static #onAdd() {
     this.#capture();
     this.rows.push({
@@ -303,7 +283,6 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     this.render();
   }
 
-  /** @this {TerrainLibraryApp} */
   static #onDelete(event, target) {
     this.#capture();
     const n = Number(target.closest("[data-row]").dataset.row);
@@ -311,7 +290,6 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     this.render();
   }
 
-  /** @this {TerrainLibraryApp} */
   static async #onReset() {
     const ok = await DialogV2.confirm({
       window: { title: loc("Terrains.reset") }, content: `<p>${loc("Terrains.resetConfirm")}</p>`, ...confirmButtons(), rejectClose: false
@@ -321,7 +299,6 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     this.close();
   }
 
-  /** @this {TerrainLibraryApp} */
   static async #onSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     const rows = toArray(data.terrains).map((r, n) => ({
@@ -338,10 +315,6 @@ export class TerrainLibraryApp extends HandlebarsApplicationMixin(ApplicationV2)
     await saveTerrains(rows);
   }
 }
-
-/* -------------------------------------------- */
-/*  Travel options (players' hand)               */
-/* -------------------------------------------- */
 
 function choicesToText(choices) {
   return (choices ?? []).map(c => [txt(c.label), txt(c.cost), txt(c.text)].join(" | ").replace(/( \| )+$/, "")).join("\n");
@@ -376,7 +349,7 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     id: "card-atlas-options",
     classes: ["card-atlas-editor"],
     tag: "form",
-    window: { title: "CARDATLAS.Options.title", icon: "fa-solid fa-hand", resizable: true },
+    window: { title: "CARDATLAS.Options.title", icon: "ca-ic ca-ic-hand", resizable: true },
     position: { width: 900, height: 760 },
     form: { handler: OptionsEditorApp.#onSubmit, submitOnChange: false, closeOnSubmit: true },
     actions: guardActions({
@@ -394,7 +367,7 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    context.rows = this.rows;
+    context.rows = this.rows.map(r => ({ ...r, iconCls: iconClass(r.icon) }));
     context.actionChoices = Object.fromEntries(OPTION_ACTIONS.map(a => [a, loc(`Action.${a}`)]));
     return context;
   }
@@ -409,7 +382,6 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.rows = toArray(data.options).map((r, n) => ({ ...this.rows[n], ...r }));
   }
 
-  /** @this {OptionsEditorApp} */
   static #onAdd() {
     this.#capture();
     this.rows.push(OptionsEditorApp.toRow({
@@ -420,14 +392,12 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.render();
   }
 
-  /** @this {OptionsEditorApp} */
   static #onDelete(event, target) {
     this.#capture();
     this.rows.splice(Number(target.closest("[data-row]").dataset.row), 1);
     this.render();
   }
 
-  /** @this {OptionsEditorApp} */
   static #onMoveUp(event, target) {
     this.#capture();
     const n = Number(target.closest("[data-row]").dataset.row);
@@ -435,7 +405,6 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.render();
   }
 
-  /** @this {OptionsEditorApp} */
   static #onMoveDown(event, target) {
     this.#capture();
     const n = Number(target.closest("[data-row]").dataset.row);
@@ -443,7 +412,6 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.render();
   }
 
-  /** @this {OptionsEditorApp} */
   static async #onReset() {
     const ok = await DialogV2.confirm({
       window: { title: loc("Options.reset") }, content: `<p>${loc("Options.resetConfirm")}</p>`, ...confirmButtons(), rejectClose: false
@@ -454,7 +422,6 @@ export class OptionsEditorApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.close();
   }
 
-  /** @this {OptionsEditorApp} */
   static async #onSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     const list = toArray(data.options).map((r, n) => ({

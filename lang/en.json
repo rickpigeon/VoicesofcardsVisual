@@ -498,6 +498,7 @@
       "player": "The GM has not shown a map yet."
     },
     "Toolbar": {
+      "shownTag": "shown",
       "board": "Map",
       "new": "New map",
       "configure": "Configure map",

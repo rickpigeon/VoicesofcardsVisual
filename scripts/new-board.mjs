@@ -1,8 +1,3 @@
-/**
- * "New map" window: generate a themed map, start from the sample or from a blank grid.
- * A plain ApplicationV2 (the same kind of window as the board itself) with its own listeners,
- * so it does not depend on DialogV2.
- */
 import { MODULE_ID, esc, loc, terrainOptions, txt } from "./constants.mjs";
 import { createBoard, createSampleBoard } from "./defaults.mjs";
 import { revealAround } from "./rules.mjs";
@@ -31,11 +26,10 @@ export class NewBoardApp extends ApplicationV2 {
     id: "card-atlas-new",
     classes: ["card-atlas-new"],
     tag: "div",
-    window: { title: "CARDATLAS.New.title", icon: "fa-solid fa-map-location-dot" },
+    window: { title: "CARDATLAS.New.title", icon: "ca-ic ca-ic-map-pinned" },
     position: { width: 800, height: "auto" }
   };
 
-  /** Open (or bring forward) the window. Resolves after the first render, so errors surface. */
   static async open() {
     const existing = foundry.applications.instances.get("card-atlas-new");
     if ( existing ) {
@@ -44,8 +38,6 @@ export class NewBoardApp extends ApplicationV2 {
     }
     return new NewBoardApp().render({ force: true });
   }
-
-  /* -------------------------------------------- */
 
   async _renderHTML() {
     const s = this.draft;
@@ -58,9 +50,9 @@ export class NewBoardApp extends ApplicationV2 {
     root.innerHTML = `
       <form class="ca-new-form" autocomplete="off">
         <nav class="ca-new-kinds">
-          ${kind("generate", "fa-solid fa-dice")}
-          ${kind("sample", "fa-solid fa-map")}
-          ${kind("blank", "fa-regular fa-square")}
+          ${kind("generate", "ca-ic ca-ic-dice")}
+          ${kind("sample", "ca-ic ca-ic-map")}
+          ${kind("blank", "ca-ic ca-ic-square")}
         </nav>
         <div class="ca-new-body">
           <div class="ca-new-fields">
@@ -91,7 +83,7 @@ export class NewBoardApp extends ApplicationV2 {
               <label for="ca-new-seed">${esc(loc("New.seed"))}</label>
               <div class="ca-new-seed">
                 <input id="ca-new-seed" type="text" name="seed" value="${esc(s.seed)}" maxlength="40">
-                <button type="button" data-role="reroll"><i class="fa-solid fa-dice"></i> ${esc(loc("New.reroll"))}</button>
+                <button type="button" data-role="reroll"><i class="ca-ic ca-ic-dice"></i> ${esc(loc("New.reroll"))}</button>
               </div>
             </div>
             <p class="ca-new-hint" data-show="generate">${esc(loc("New.seedHint"))}</p>
@@ -114,7 +106,7 @@ export class NewBoardApp extends ApplicationV2 {
           </div>
         </div>
         <footer class="ca-new-footer">
-          <button type="submit" class="ca-new-create"><i class="fa-solid fa-check"></i> ${esc(loc("New.create"))}</button>
+          <button type="submit" class="ca-new-create"><i class="ca-ic ca-ic-check"></i> ${esc(loc("New.create"))}</button>
         </footer>
       </form>`;
     return root;
@@ -143,7 +135,6 @@ export class NewBoardApp extends ApplicationV2 {
       form.elements.seed.value = randomSeed();
       this.#update();
     });
-    // Clicking a card of the preview chooses where the group starts.
     const canvas = form.querySelector(".ca-new-preview canvas");
     canvas.addEventListener("click", event => {
       const g = this._grid;
@@ -158,9 +149,6 @@ export class NewBoardApp extends ApplicationV2 {
     this.#update();
   }
 
-  /* -------------------------------------------- */
-
-  /** Read the form into `draft`, show the fields of the current kind and redraw the preview. */
   #update() {
     try {
       const form = this.element?.querySelector(".ca-new-form");
@@ -183,12 +171,10 @@ export class NewBoardApp extends ApplicationV2 {
       }
       if ( s.kind === "generate" && SIZES[s.size] ) {
         [s.cols, s.rows] = SIZES[s.size];
-        // "Custom" then starts from the last preset.
         field("cols").value = String(s.cols);
         field("rows").value = String(s.rows);
       }
       for ( const btn of form.querySelectorAll("[data-kind]") ) btn.classList.toggle("is-on", btn.dataset.kind === s.kind);
-      // A chosen start outside a resized grid is dropped.
       if ( s.start && (s.start.x >= s.cols || s.start.y >= s.rows) ) s.start = null;
       if ( s.startMode !== "pick" && s.kind === "generate" ) s.start = null;
       for ( const el of form.querySelectorAll("[data-show]") ) {
@@ -215,7 +201,6 @@ export class NewBoardApp extends ApplicationV2 {
     return loc("New.defaultName");
   }
 
-  /** The board the current fields would create (cached while nothing changes). */
   #previewBoard() {
     const s = this.draft;
     const at = s.start ? `${s.start.x},${s.start.y}` : "-";
@@ -243,7 +228,6 @@ export class NewBoardApp extends ApplicationV2 {
   #drawPreview(board) {
     const canvas = this.element.querySelector(".ca-new-preview canvas");
     const box = canvas.parentElement;
-    // The box has 10px of padding on each side.
     const maxW = Math.max(200, box.clientWidth - 24);
     const maxH = 280;
     const gap = 1;
@@ -296,17 +280,14 @@ export class NewBoardApp extends ApplicationV2 {
   #writeSummary(board, terrains) {
     const el = this.element.querySelector(".ca-new-summary");
     const { counts, start } = summarizeBoard(board);
-    // The classic points of interest first, then every other place with a banner (most common first).
     const others = Object.keys(counts).filter(k => !SUMMARY_ORDER.includes(k) && terrains.get(k)?.banner).sort((a, b) => counts[b] - counts[a]);
     const shown = [...SUMMARY_ORDER.filter(k => counts[k]), ...others];
     const parts = shown.slice(0, SUMMARY_MAX).map(k => `${txt(terrains.get(k)?.name ?? k)} ×${counts[k]}`);
     if ( shown.length > SUMMARY_MAX ) parts.push(loc("New.more", { count: shown.length - SUMMARY_MAX }));
-    const lines = [`${board.cols} × ${board.rows}${parts.length ? ` · ${parts.join(" · ")}` : ""}`];
+    const lines = [`${board.cols} × ${board.rows}${parts.length ? `: ${parts.join(", ")}` : ""}`];
     if ( start ) lines.push(loc("New.start", { name: start }));
     el.innerHTML = lines.map(l => `<span>${esc(l)}</span>`).join("");
   }
-
-  /* -------------------------------------------- */
 
   async #create() {
     if ( this._busy ) return;
@@ -332,7 +313,6 @@ export class NewBoardApp extends ApplicationV2 {
   }
 }
 
-/** Blank map: put the group on the chosen card instead of the middle. */
 function moveStart(board, { x, y }) {
   for ( const c of board.cells ) if ( c ) { c.revealed = false; c.visited = false; }
   board.party = { x, y };

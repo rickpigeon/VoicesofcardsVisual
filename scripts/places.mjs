@@ -1,15 +1,6 @@
-/**
- * The places added in 1.3.0: cities, natural wonders, dungeons, magical realms, machines,
- * social places and the hero's journey dungeons. Each becomes a terrain of the library
- * (name and description are i18n keys, art in assets/terrain/<id>.svg) and the new map themes
- * place them. Pure data, no Foundry calls.
- *
- * [id, group, threat, color, banner, passable = true]
- */
 export const GROUPS = ["basic", "city", "nature", "dungeon", "magic", "tech", "social", "progress"];
 
 const P = [
-  /* Cities and inhabited areas */
   ["capital", "city", "minimal", "#8a5aa8", true],
   ["ruralVillage", "city", "minimal", "#a8794a", true],
   ["portCity", "city", "minimal", "#4a7ea8", true],
@@ -27,7 +18,6 @@ const P = [
   ["ruinCity", "city", "low", "#8a8070", true],
   ["walledVillage", "city", "minimal", "#8a7a60", true],
 
-  /* Natural areas (desert, volcano and jungle already exist) */
   ["enchantedForest", "nature", "medium", "#3a7a6a", false],
   ["darkForest", "nature", "high", "#1f3a2a", false],
   ["fairyGrove", "nature", "low", "#5aa070", false],
@@ -44,7 +34,6 @@ const P = [
   ["crystalCave", "nature", "high", "#7a6ab0", true],
   ["dragonValley", "nature", "veryHigh", "#8a4a3a", true],
 
-  /* Dungeons and places to explore */
   ["dungeonWing", "dungeon", "high", "#5a5260", false],
   ["dungeonCell", "dungeon", "high", "#4a4450", false],
   ["dungeonCorridor", "dungeon", "medium", "#5e5864", false],
@@ -65,7 +54,6 @@ const P = [
   ["cursedGraveyard", "dungeon", "high", "#3a4a3a", true],
   ["buriedCity", "dungeon", "high", "#8a6a4a", true],
 
-  /* Magical and supernatural areas */
   ["fairyRealm", "magic", "medium", "#b080c8", true],
   ["astralPlane", "magic", "high", "#3a3a7a", false],
   ["dreamDimension", "magic", "medium", "#c8a0d8", false],
@@ -81,7 +69,6 @@ const P = [
   ["spiritSanctuary", "magic", "minimal", "#8ac0b0", true],
   ["dimensionPortal", "magic", "high", "#8a4ac8", true],
 
-  /* Technological and industrial areas */
   ["autoFactory", "tech", "medium", "#6a6a6a", true],
   ["steampunkCity", "tech", "minimal", "#a8743a", true],
   ["trainStation", "tech", "minimal", "#7a5a4a", true],
@@ -95,7 +82,6 @@ const P = [
   ["planetColony", "tech", "medium", "#b86a4a", true],
   ["magicWeaponsFacility", "tech", "high", "#6a4a8a", true],
 
-  /* Social and service places */
   ["adventurersGuild", "social", "minimal", "#8a5a3a", true],
   ["merchantsGuild", "social", "minimal", "#b8943a", true],
   ["magicAcademy", "social", "minimal", "#5a4aa8", true],
@@ -113,7 +99,6 @@ const P = [
   ["thermalBaths", "social", "minimal", "#5aa0b0", true],
   ["religiousOrder", "social", "minimal", "#c8b880", true],
 
-  /* Hero's journey: progression dungeons */
   ["firstDungeon", "progress", "medium", "#6a7a5a", true],
   ["fireDungeon", "progress", "high", "#b83a2a", true],
   ["waterDungeon", "progress", "high", "#2a6ab8", true],
@@ -131,12 +116,10 @@ const P = [
 
 export const PLACES = P.map(([id, group, threat, color, banner, passable = true]) => ({ id, group, threat, color, banner, passable }));
 
-/** The group of every built-in terrain (the 19 of 1.0 are "basic"). */
 export const BASIC_TERRAINS = ["village", "city", "camp", "road", "plains", "woods", "hills", "river", "forest", "mountain",
   "sea", "swamp", "desert", "tundra", "jungle", "volcano", "ruins", "dungeon", "treasure"];
 const GROUP_OF = new Map([...BASIC_TERRAINS.map(id => [id, "basic"]), ...PLACES.map(p => [p.id, p.group])]);
 
-/** Group of a terrain: its own field, else the built-in one with that id, else "custom". */
 export function groupOf(terrain) {
   if ( GROUPS.includes(terrain?.group) ) return terrain.group;
   return GROUP_OF.get(terrain?.id) ?? "custom";
